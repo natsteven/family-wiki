@@ -1,36 +1,94 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Family Wiki
 
-## Getting Started
+A small self-hosted family wiki: photos and videos, a family tree, and free-form
+story pages. Any signed-in family member can create and edit content — there is
+no moderation queue. Built with Next.js (App Router), Prisma + SQLite, and
+NextAuth (Credentials).
 
-First, run the development server:
+## Setup
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+1. Install dependencies:
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+   ```bash
+   npm install
+   ```
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+2. Copy the env file and fill in real values:
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+   ```bash
+   cp .env.example .env
+   ```
 
-## Learn More
+   - `AUTH_SECRET` — generate one with `npx auth secret`.
+   - `SEED_ADMIN_EMAIL` / `SEED_ADMIN_PASSWORD` / `SEED_ADMIN_NAME` — used once
+     by the seed script to create the first admin account. Change the password
+     after first login isn't implemented yet, so pick something real.
 
-To learn more about Next.js, take a look at the following resources:
+3. Create the database and run migrations:
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+   ```bash
+   npx prisma migrate deploy
+   ```
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+4. Seed the first admin user:
 
-## Deploy on Vercel
+   ```bash
+   npm run seed
+   ```
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+5. Start the dev server:
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+   ```bash
+   npm run dev
+   ```
+
+   Open [http://localhost:3000](http://localhost:3000) and sign in with the
+   seeded admin account. There's no public self-registration — add more family
+   accounts directly in the database (via `npx prisma studio`) or extend the
+   seed script, since this is meant to stay a small, closed family group.
+
+## Data & storage
+
+- Database: SQLite file at `data/db.sqlite`.
+- Uploaded photos/videos: `data/media/`. Both are gitignored — back them up
+  manually (e.g. copy the `data/` directory somewhere safe periodically).
+- Max upload size defaults to 200MB; override with `MAX_UPLOAD_BYTES` in `.env`.
+
+## Exposing it on the internet with p2claw
+
+This app is meant to run on-prem — e.g. a laptop at home — with almost no
+traffic. [p2claw](https://github.com/phact/p2claw-skill) is a P2P tunneling
+tool that maps a local port to a public, shareable URL, so you don't need to
+configure port forwarding, a static IP, or a domain.
+
+1. Build and start the app for real usage:
+
+   ```bash
+   npm run build
+   npm run start
+   ```
+
+   By default this serves on `http://localhost:3000`.
+
+2. From Claude Code (with the p2claw skill installed), ask it to share port
+   `3000`. It will install the `p2claw` binary if needed, launch the daemon,
+   and give you a public URL + QR code that anyone with the link can open.
+
+Notes:
+
+- The public URL from p2claw is **not a persistent domain** — it can change
+  across restarts. If people want a stable bookmark, re-share the new link
+  when it changes, or look into pairing it with a fixed hostname later.
+- Because this runs over a home connection, big video uploads/downloads are
+  bounded by your upload bandwidth. Keep the `MAX_UPLOAD_BYTES` cap
+  conservative, and consider compressing large videos before upload.
+- Only people with the shared link (and a valid family account) can use the
+  app — there's no public listing.
+
+## Notes for future contributors
+
+This project targets **Next.js 16**, which changed several conventions from
+earlier versions (async `params`/`cookies`/`headers`, `proxy.ts` instead of
+`middleware.ts`, Prisma 7's driver-adapter model instead of a schema-level
+`url`). See `AGENTS.md` before assuming APIs match older docs or training
+data.

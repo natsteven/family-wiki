@@ -1,0 +1,76 @@
+import { mkdir, writeFile } from "node:fs/promises";
+import path from "node:path";
+import { randomUUID } from "node:crypto";
+import sharp from "sharp";
+
+export const MEDIA_DIR = path.join(process.cwd(), "data", "media");
+export const MAX_UPLOAD_BYTES = Number(
+  process.env.MAX_UPLOAD_BYTES ?? 200 * 1024 * 1024,
+);
+
+const PHOTO_MIME_TYPES = new Set([
+  "image/jpeg",
+  "image/png",
+  "image/webp",
+  "image/gif",
+]);
+const VIDEO_MIME_TYPES = new Set([
+  "video/mp4",
+  "video/quicktime",
+  "video/webm",
+]);
+
+export function mediaKindForMimeType(mimeType: string): "PHOTO" | "VIDEO" | null {
+  if (PHOTO_MIME_TYPES.has(mimeType)) return "PHOTO";
+  if (VIDEO_MIME_TYPES.has(mimeType)) return "VIDEO";
+  return null;
+}
+
+function extensionForMimeType(mimeType: string): string {
+  const map: Record<string, string> = {
+    "image/jpeg": "jpg",
+    "image/png": "png",
+    "image/webp": "webp",
+    "image/gif": "gif",
+    "video/mp4": "mp4",
+    "video/quicktime": "mov",
+    "video/webm": "webm",
+  };
+  return map[mimeType] ?? "bin";
+}
+
+export interface SavedMediaFile {
+  storedPath: string;
+  thumbnailPath: string | null;
+}
+
+export async function saveMediaFile(
+  buffer: Buffer,
+  mimeType: string,
+): Promise<SavedMediaFile> {
+  await mkdir(MEDIA_DIR, { recursive: true });
+
+  const kind = mediaKindForMimeType(mimeType);
+  const ext = extensionForMimeType(mimeType);
+  const id = randomUUID();
+  const filename = `${id}.${ext}`;
+  const fullPath = path.join(MEDIA_DIR, filename);
+  await writeFile(fullPath, buffer);
+
+  let thumbnailPath: string | null = null;
+  if (kind === "PHOTO") {
+    const thumbFilename = `${id}.thumb.webp`;
+    const thumbFullPath = path.join(MEDIA_DIR, thumbFilename);
+    await sharp(buffer)
+      .resize(400, 400, { fit: "inside", withoutEnlargement: true })
+      .webp({ quality: 80 })
+      .toFile(thumbFullPath);
+    thumbnailPath = thumbFilename;
+  }
+
+  return { storedPath: filename, thumbnailPath };
+}
+
+export function mediaFilePath(storedPath: string): string {
+  return path.join(MEDIA_DIR, storedPath);
+}

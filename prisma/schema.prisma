@@ -1,0 +1,97 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client"
+  output   = "../app/generated/prisma"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+enum Role {
+  MEMBER
+  ADMIN
+}
+
+enum MediaKind {
+  PHOTO
+  VIDEO
+}
+
+enum RelationshipType {
+  PARENT_OF
+  SPOUSE_OF
+}
+
+model User {
+  id           String   @id @default(uuid())
+  name         String
+  email        String   @unique
+  passwordHash String
+  role         Role     @default(MEMBER)
+  createdAt    DateTime @default(now())
+
+  pages  Page[]
+  media  Media[]
+}
+
+model Page {
+  id            String   @id @default(uuid())
+  slug          String   @unique
+  title         String
+  bodyMarkdown  String
+  authorId      String
+  author        User     @relation(fields: [authorId], references: [id])
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  media Media[]
+}
+
+model Person {
+  id            String   @id @default(uuid())
+  name          String
+  birthDate     DateTime?
+  deathDate     DateTime?
+  bio           String?
+  photoMediaId  String?   @unique
+  photoMedia    Media?    @relation("PersonPhoto", fields: [photoMediaId], references: [id])
+  createdAt     DateTime  @default(now())
+
+  media                Media[]        @relation("PersonMedia")
+  relationshipsAsA     Relationship[] @relation("PersonA")
+  relationshipsAsB     Relationship[] @relation("PersonB")
+}
+
+model Relationship {
+  id       String           @id @default(uuid())
+  type     RelationshipType
+  personAId String
+  personA   Person          @relation("PersonA", fields: [personAId], references: [id])
+  personBId String
+  personB   Person          @relation("PersonB", fields: [personBId], references: [id])
+
+  @@unique([personAId, personBId, type])
+}
+
+model Media {
+  id            String    @id @default(uuid())
+  filename      String
+  storedPath    String
+  mimeType      String
+  sizeBytes     Int
+  kind          MediaKind
+  thumbnailPath String?
+  uploaderId    String
+  uploader      User      @relation(fields: [uploaderId], references: [id])
+  createdAt     DateTime  @default(now())
+
+  pageId   String?
+  page     Page?   @relation(fields: [pageId], references: [id])
+  personId String?
+  person   Person? @relation("PersonMedia", fields: [personId], references: [id])
+
+  personPhotoOf Person? @relation("PersonPhoto")
+}
