@@ -13,14 +13,16 @@ export default async function EditPagePage(
   }
 
   return (
-    <main style={{ maxWidth: 720, margin: "2rem auto" }}>
-      <h1>Edit page</h1>
-      <PageForm
-        mode="edit"
-        slug={page.slug}
-        initialTitle={page.title}
-        initialBody={page.bodyMarkdown}
-      />
+    <main className="mx-auto w-full max-w-3xl px-4 py-10 sm:px-8">
+      <h1 className="text-2xl font-bold tracking-tight">Edit page</h1>
+      <div className="mt-6">
+        <PageForm
+          mode="edit"
+          slug={page.slug}
+          initialTitle={page.title}
+          initialBody={page.bodyMarkdown}
+        />
+      </div>
     </main>
   );
 }

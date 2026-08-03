@@ -3,6 +3,7 @@
 import { useState, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { signIn } from "next-auth/react";
+import { inputClass, labelClass, buttonClass, errorTextClass } from "@/lib/ui";
 
 function LoginForm() {
   const router = useRouter();
@@ -37,35 +38,37 @@ function LoginForm() {
   }
 
   return (
-    <main style={{ maxWidth: 360, margin: "4rem auto" }}>
-      <h1>Sign in</h1>
-      <form onSubmit={handleSubmit}>
-        <div style={{ marginBottom: 12 }}>
-          <label htmlFor="email">Email</label>
-          <br />
+    <main className="mx-auto w-full max-w-sm px-4 py-16 sm:px-0">
+      <h1 className="text-2xl font-bold tracking-tight">Sign in</h1>
+      <form onSubmit={handleSubmit} className="mt-6 flex flex-col gap-4">
+        <div>
+          <label htmlFor="email" className={labelClass}>
+            Email
+          </label>
           <input
             id="email"
             type="email"
             required
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            style={{ width: "100%" }}
+            className={`${inputClass} mt-1`}
           />
         </div>
-        <div style={{ marginBottom: 12 }}>
-          <label htmlFor="password">Password</label>
-          <br />
+        <div>
+          <label htmlFor="password" className={labelClass}>
+            Password
+          </label>
           <input
             id="password"
             type="password"
             required
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            style={{ width: "100%" }}
+            className={`${inputClass} mt-1`}
           />
         </div>
-        {error && <p style={{ color: "crimson" }}>{error}</p>}
-        <button type="submit" disabled={submitting}>
+        {error && <p className={errorTextClass}>{error}</p>}
+        <button type="submit" disabled={submitting} className={buttonClass}>
           {submitting ? "Signing in..." : "Sign in"}
         </button>
       </form>

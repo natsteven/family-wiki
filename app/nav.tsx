@@ -3,35 +3,51 @@
 import Link from "next/link";
 import { useSession, signOut } from "next-auth/react";
 
+const navLinks = [
+  { href: "/pages", label: "Pages" },
+  { href: "/people", label: "Family Tree" },
+  { href: "/gallery", label: "Gallery" },
+];
+
 export function Nav() {
   const { data: session } = useSession();
 
   return (
-    <nav
-      style={{
-        display: "flex",
-        gap: 16,
-        alignItems: "center",
-        padding: "12px 20px",
-        borderBottom: "1px solid #ddd",
-      }}
-    >
-      <Link href="/">Home</Link>
-      <Link href="/pages">Pages</Link>
-      <Link href="/people">Family Tree</Link>
-      <Link href="/gallery">Gallery</Link>
-      <span style={{ marginLeft: "auto" }}>
+    <nav className="sticky top-0 z-10 flex items-center gap-6 border-b border-border bg-background/95 px-4 py-3 backdrop-blur sm:px-8">
+      <Link href="/" className="text-sm font-semibold tracking-tight">
+        Family Wiki
+      </Link>
+      <div className="flex items-center gap-4 text-sm text-muted">
+        {navLinks.map((link) => (
+          <Link
+            key={link.href}
+            href={link.href}
+            className="transition-colors hover:text-foreground"
+          >
+            {link.label}
+          </Link>
+        ))}
+      </div>
+      <div className="ml-auto flex items-center gap-3 text-sm">
         {session?.user ? (
           <>
-            {session.user.name}{" "}
-            <button onClick={() => signOut({ callbackUrl: "/" })}>
+            <span className="text-muted">{session.user.name}</span>
+            <button
+              onClick={() => signOut({ callbackUrl: "/" })}
+              className="rounded-md border border-border px-3 py-1 text-sm transition-colors hover:bg-card"
+            >
               Sign out
             </button>
           </>
         ) : (
-          <Link href="/login">Sign in</Link>
+          <Link
+            href="/login"
+            className="rounded-md border border-border px-3 py-1 transition-colors hover:bg-card"
+          >
+            Sign in
+          </Link>
         )}
-      </span>
+      </div>
     </nav>
   );
 }

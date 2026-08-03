@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { inputClass, labelClass, buttonClass, errorTextClass } from "@/lib/ui";
 
 interface PageFormProps {
   mode: "create" | "edit";
@@ -45,31 +46,33 @@ export function PageForm({ mode, slug, initialTitle = "", initialBody = "" }: Pa
   }
 
   return (
-    <form onSubmit={handleSubmit} style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+    <form onSubmit={handleSubmit} className="flex flex-col gap-4">
       <div>
-        <label htmlFor="title">Title</label>
-        <br />
+        <label htmlFor="title" className={labelClass}>
+          Title
+        </label>
         <input
           id="title"
           required
           value={title}
           onChange={(e) => setTitle(e.target.value)}
-          style={{ width: "100%" }}
+          className={`${inputClass} mt-1`}
         />
       </div>
       <div>
-        <label htmlFor="body">Content (Markdown)</label>
-        <br />
+        <label htmlFor="body" className={labelClass}>
+          Content (Markdown)
+        </label>
         <textarea
           id="body"
           rows={16}
           value={bodyMarkdown}
           onChange={(e) => setBodyMarkdown(e.target.value)}
-          style={{ width: "100%", fontFamily: "monospace" }}
+          className={`${inputClass} mt-1 font-mono`}
         />
       </div>
-      {error && <p style={{ color: "crimson" }}>{error}</p>}
-      <button type="submit" disabled={submitting}>
+      {error && <p className={errorTextClass}>{error}</p>}
+      <button type="submit" disabled={submitting} className={`${buttonClass} self-start`}>
         {submitting ? "Saving..." : "Save"}
       </button>
     </form>

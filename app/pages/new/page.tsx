@@ -2,9 +2,11 @@ import { PageForm } from "../page-form";
 
 export default function NewPagePage() {
   return (
-    <main style={{ maxWidth: 720, margin: "2rem auto" }}>
-      <h1>New page</h1>
-      <PageForm mode="create" />
+    <main className="mx-auto w-full max-w-3xl px-4 py-10 sm:px-8">
+      <h1 className="text-2xl font-bold tracking-tight">New page</h1>
+      <div className="mt-6">
+        <PageForm mode="create" />
+      </div>
     </main>
   );
 }

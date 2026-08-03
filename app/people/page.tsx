@@ -1,14 +1,19 @@
 import Link from "next/link";
 import { FamilyTree } from "./tree";
+import { buttonClass } from "@/lib/ui";
 
 export default function PeoplePage() {
   return (
-    <main style={{ maxWidth: 720, margin: "2rem auto" }}>
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-        <h1>Family Tree</h1>
-        <Link href="/people/new">+ Add person</Link>
+    <main className="mx-auto w-full max-w-3xl px-4 py-10 sm:px-8">
+      <div className="flex items-center justify-between">
+        <h1 className="text-2xl font-bold tracking-tight">Family Tree</h1>
+        <Link href="/people/new" className={buttonClass}>
+          + Add person
+        </Link>
       </div>
-      <FamilyTree />
+      <div className="mt-6 rounded-lg border border-border bg-card p-4">
+        <FamilyTree />
+      </div>
     </main>
   );
 }

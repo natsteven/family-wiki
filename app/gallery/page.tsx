@@ -1,54 +1,78 @@
 import Link from "next/link";
 import { prisma } from "@/lib/db";
+import { buttonClass } from "@/lib/ui";
+import { PersonTagPicker } from "@/app/person-tag-picker";
 
 export default async function GalleryPage() {
   const media = await prisma.media.findMany({
     orderBy: { createdAt: "desc" },
-    include: { uploader: { select: { name: true } } },
+    include: {
+      uploader: { select: { name: true } },
+      tags: { include: { person: true } },
+    },
   });
 
   return (
-    <main style={{ maxWidth: 960, margin: "2rem auto" }}>
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-        <h1>Gallery</h1>
-        <Link href="/media/upload">+ Upload</Link>
+    <main className="mx-auto w-full max-w-5xl px-4 py-10 sm:px-8">
+      <div className="flex items-center justify-between">
+        <h1 className="text-2xl font-bold tracking-tight">Gallery</h1>
+        <Link href="/media/upload" className={buttonClass}>
+          + Upload
+        </Link>
       </div>
-      <div
-        style={{
-          display: "grid",
-          gridTemplateColumns: "repeat(auto-fill, minmax(160px, 1fr))",
-          gap: 12,
-          marginTop: 16,
-        }}
-      >
+      <div className="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4">
         {media.map((item) => (
-          <div key={item.id} style={{ textAlign: "center" }}>
+          <div
+            key={item.id}
+            className="overflow-hidden rounded-lg border border-border bg-card"
+          >
             {item.kind === "PHOTO" ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img
                 src={`/api/media/${item.id}/thumbnail`}
                 alt={item.filename}
-                style={{ width: "100%", height: 160, objectFit: "cover" }}
+                className="h-40 w-full object-cover"
               />
             ) : (
-              <div
-                style={{
-                  width: "100%",
-                  height: 160,
-                  background: "#eee",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                }}
-              >
+              <div className="flex h-40 w-full items-center justify-center bg-background text-sm text-muted">
                 Video
               </div>
             )}
-            <div style={{ fontSize: 12 }}>{item.filename}</div>
-            <a href={`/api/media/${item.id}/download`}>Download</a>
+            <div className="p-2">
+              <div className="truncate text-xs text-muted">{item.filename}</div>
+              {item.tags.length > 0 && (
+                <div className="mt-1 flex flex-wrap gap-1">
+                  {item.tags.map((tag) => (
+                    <Link
+                      key={tag.id}
+                      href={`/people/${tag.person.id}`}
+                      className="rounded-full bg-background px-2 py-0.5 text-[11px] text-muted hover:text-accent"
+                    >
+                      {tag.person.name}
+                    </Link>
+                  ))}
+                </div>
+              )}
+              <div className="mt-2">
+                <PersonTagPicker
+                  tagEndpoint={`/api/media/${item.id}/tags`}
+                  excludeIds={item.tags.map((t) => t.personId)}
+                />
+              </div>
+              <a
+                href={`/api/media/${item.id}/download`}
+                className="mt-2 block text-xs text-accent hover:underline"
+              >
+                Download
+              </a>
+            </div>
           </div>
         ))}
-        {media.length === 0 && <p>No media uploaded yet.</p>}
+        {media.length === 0 && (
+          <p className="col-span-full text-sm text-muted">
+            No media uploaded yet.
+          </p>
+        )}
       </div>
     </main>
   );

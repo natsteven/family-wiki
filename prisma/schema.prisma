@@ -33,8 +33,10 @@ model User {
   role         Role     @default(MEMBER)
   createdAt    DateTime @default(now())
 
-  pages  Page[]
-  media  Media[]
+  pages          Page[]
+  media          Media[]
+  mediaTagsGiven MediaTag[]
+  pageTagsGiven  PageTag[]
 }
 
 model Page {
@@ -47,7 +49,7 @@ model Page {
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
 
-  media Media[]
+  tags PageTag[]
 }
 
 model Person {
@@ -60,9 +62,10 @@ model Person {
   photoMedia    Media?    @relation("PersonPhoto", fields: [photoMediaId], references: [id])
   createdAt     DateTime  @default(now())
 
-  media                Media[]        @relation("PersonMedia")
   relationshipsAsA     Relationship[] @relation("PersonA")
   relationshipsAsB     Relationship[] @relation("PersonB")
+  mediaTags            MediaTag[]
+  pageTags             PageTag[]
 }
 
 model Relationship {
@@ -88,10 +91,32 @@ model Media {
   uploader      User      @relation(fields: [uploaderId], references: [id])
   createdAt     DateTime  @default(now())
 
-  pageId   String?
-  page     Page?   @relation(fields: [pageId], references: [id])
-  personId String?
-  person   Person? @relation("PersonMedia", fields: [personId], references: [id])
+  tags          MediaTag[]
+  personPhotoOf Person?    @relation("PersonPhoto")
+}
 
-  personPhotoOf Person? @relation("PersonPhoto")
+model MediaTag {
+  id         String   @id @default(uuid())
+  mediaId    String
+  media      Media    @relation(fields: [mediaId], references: [id], onDelete: Cascade)
+  personId   String
+  person     Person   @relation(fields: [personId], references: [id], onDelete: Cascade)
+  taggedById String
+  taggedBy   User     @relation(fields: [taggedById], references: [id])
+  createdAt  DateTime @default(now())
+
+  @@unique([mediaId, personId])
+}
+
+model PageTag {
+  id         String   @id @default(uuid())
+  pageId     String
+  page       Page     @relation(fields: [pageId], references: [id], onDelete: Cascade)
+  personId   String
+  person     Person   @relation(fields: [personId], references: [id], onDelete: Cascade)
+  taggedById String
+  taggedBy   User     @relation(fields: [taggedById], references: [id])
+  createdAt  DateTime @default(now())
+
+  @@unique([pageId, personId])
 }

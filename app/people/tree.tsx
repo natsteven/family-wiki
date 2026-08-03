@@ -30,8 +30,13 @@ function TreeNode({
 }) {
   const children = childrenOf(person, all);
   return (
-    <div style={{ marginLeft: depth * 20, marginTop: 6 }}>
-      <Link href={`/people/${person.id}`}>{person.name}</Link>
+    <div className={depth > 0 ? "mt-2 border-l border-border pl-4" : "mt-2"}>
+      <Link
+        href={`/people/${person.id}`}
+        className="inline-block rounded-md px-2 py-1 text-sm font-medium hover:bg-background"
+      >
+        {person.name}
+      </Link>
       {children.map((child) => (
         <TreeNode key={child.id} person={child} all={all} depth={depth + 1} />
       ))}
@@ -50,7 +55,7 @@ export async function FamilyTree() {
   const roots = people.filter((p) => !hasParent.has(p.id));
 
   if (people.length === 0) {
-    return <p>No family members added yet.</p>;
+    return <p className="text-sm text-muted">No family members added yet.</p>;
   }
 
   return (

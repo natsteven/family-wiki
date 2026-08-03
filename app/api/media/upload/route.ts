@@ -15,8 +15,9 @@ export async function POST(request: Request) {
 
   const formData = await request.formData();
   const file = formData.get("file");
-  const pageId = formData.get("pageId");
-  const personId = formData.get("personId");
+  const personIds = formData
+    .getAll("personIds")
+    .filter((v): v is string => typeof v === "string" && v.length > 0);
 
   if (!(file instanceof File)) {
     return NextResponse.json({ error: "No file provided" }, { status: 400 });
@@ -40,6 +41,8 @@ export async function POST(request: Request) {
   const buffer = Buffer.from(await file.arrayBuffer());
   const { storedPath, thumbnailPath } = await saveMediaFile(buffer, file.type);
 
+  const uniquePersonIds = [...new Set(personIds)];
+
   const media = await prisma.media.create({
     data: {
       filename: file.name,
@@ -49,9 +52,14 @@ export async function POST(request: Request) {
       sizeBytes: file.size,
       kind,
       uploaderId: session.user.id,
-      pageId: typeof pageId === "string" && pageId ? pageId : null,
-      personId: typeof personId === "string" && personId ? personId : null,
+      tags: {
+        create: uniquePersonIds.map((personId) => ({
+          personId,
+          taggedById: session.user.id!,
+        })),
+      },
     },
+    include: { tags: { include: { person: true } } },
   });
 
   return NextResponse.json(media, { status: 201 });

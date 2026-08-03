@@ -2,6 +2,13 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import {
+  inputClass,
+  labelClass,
+  buttonClass,
+  secondaryButtonClass,
+  errorTextClass,
+} from "@/lib/ui";
 
 interface PersonSummary {
   id: string;
@@ -98,64 +105,76 @@ export function PersonForm({
   }
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 24 }}>
-      <form onSubmit={handleSubmit} style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+    <div className="flex flex-col gap-8">
+      <form onSubmit={handleSubmit} className="flex flex-col gap-4">
         <div>
-          <label htmlFor="name">Name</label>
-          <br />
+          <label htmlFor="name" className={labelClass}>
+            Name
+          </label>
           <input
             id="name"
             required
             value={name}
             onChange={(e) => setName(e.target.value)}
-            style={{ width: "100%" }}
+            className={`${inputClass} mt-1`}
           />
         </div>
-        <div style={{ display: "flex", gap: 12 }}>
+        <div className="flex gap-4">
           <div>
-            <label htmlFor="birthDate">Birth date</label>
-            <br />
+            <label htmlFor="birthDate" className={labelClass}>
+              Birth date
+            </label>
             <input
               id="birthDate"
               type="date"
               value={birthDate}
               onChange={(e) => setBirthDate(e.target.value)}
+              className={`${inputClass} mt-1`}
             />
           </div>
           <div>
-            <label htmlFor="deathDate">Death date</label>
-            <br />
+            <label htmlFor="deathDate" className={labelClass}>
+              Death date
+            </label>
             <input
               id="deathDate"
               type="date"
               value={deathDate}
               onChange={(e) => setDeathDate(e.target.value)}
+              className={`${inputClass} mt-1`}
             />
           </div>
         </div>
         <div>
-          <label htmlFor="bio">Bio</label>
-          <br />
+          <label htmlFor="bio" className={labelClass}>
+            Bio
+          </label>
           <textarea
             id="bio"
             rows={4}
             value={bio}
             onChange={(e) => setBio(e.target.value)}
-            style={{ width: "100%" }}
+            className={`${inputClass} mt-1`}
           />
         </div>
-        {error && <p style={{ color: "crimson" }}>{error}</p>}
-        <button type="submit" disabled={submitting}>
+        {error && <p className={errorTextClass}>{error}</p>}
+        <button type="submit" disabled={submitting} className={`${buttonClass} self-start`}>
           {submitting ? "Saving..." : "Save"}
         </button>
       </form>
 
       {mode === "edit" && otherPeople.length > 0 && (
-        <form onSubmit={handleAddRelation} style={{ borderTop: "1px solid #ddd", paddingTop: 16 }}>
-          <h3>Add relation</h3>
+        <form
+          onSubmit={handleAddRelation}
+          className="flex flex-wrap items-end gap-3 border-t border-border pt-6"
+        >
+          <div className="w-full">
+            <h3 className="text-sm font-semibold">Add relation</h3>
+          </div>
           <select
             value={relationType}
             onChange={(e) => setRelationType(e.target.value as "PARENT_OF" | "SPOUSE_OF")}
+            className={inputClass}
           >
             <option value="PARENT_OF">Parent/child</option>
             <option value="SPOUSE_OF">Spouse</option>
@@ -164,6 +183,7 @@ export function PersonForm({
             <select
               value={relationDirection}
               onChange={(e) => setRelationDirection(e.target.value as "asParent" | "asChild")}
+              className={inputClass}
             >
               <option value="asParent">This person is the parent of...</option>
               <option value="asChild">This person is the child of...</option>
@@ -172,6 +192,7 @@ export function PersonForm({
           <select
             value={relatedPersonId}
             onChange={(e) => setRelatedPersonId(e.target.value)}
+            className={inputClass}
           >
             {otherPeople.map((p) => (
               <option key={p.id} value={p.id}>
@@ -179,7 +200,9 @@ export function PersonForm({
               </option>
             ))}
           </select>
-          <button type="submit">Add</button>
+          <button type="submit" className={secondaryButtonClass}>
+            Add
+          </button>
         </form>
       )}
     </div>

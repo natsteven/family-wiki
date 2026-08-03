@@ -19,17 +19,19 @@ export default async function EditPersonPage(
   });
 
   return (
-    <main style={{ maxWidth: 640, margin: "2rem auto" }}>
-      <h1>Edit person</h1>
-      <PersonForm
-        mode="edit"
-        personId={person.id}
-        initialName={person.name}
-        initialBio={person.bio ?? ""}
-        initialBirthDate={person.birthDate?.toISOString().slice(0, 10) ?? ""}
-        initialDeathDate={person.deathDate?.toISOString().slice(0, 10) ?? ""}
-        otherPeople={otherPeople}
-      />
+    <main className="mx-auto w-full max-w-2xl px-4 py-10 sm:px-8">
+      <h1 className="text-2xl font-bold tracking-tight">Edit person</h1>
+      <div className="mt-6">
+        <PersonForm
+          mode="edit"
+          personId={person.id}
+          initialName={person.name}
+          initialBio={person.bio ?? ""}
+          initialBirthDate={person.birthDate?.toISOString().slice(0, 10) ?? ""}
+          initialDeathDate={person.deathDate?.toISOString().slice(0, 10) ?? ""}
+          otherPeople={otherPeople}
+        />
+      </div>
     </main>
   );
 }
