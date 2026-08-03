@@ -33,6 +33,7 @@ model User {
   role         Role     @default(MEMBER)
   createdAt    DateTime @default(now())
 
+  person         Person?
   pages          Page[]
   media          Media[]
   mediaTagsGiven MediaTag[]
@@ -61,6 +62,8 @@ model Person {
   residence     String?
   photoMediaId  String?   @unique
   photoMedia    Media?    @relation("PersonPhoto", fields: [photoMediaId], references: [id])
+  userId        String?   @unique
+  user          User?     @relation(fields: [userId], references: [id])
   createdAt     DateTime  @default(now())
 
   relationshipsAsA     Relationship[] @relation("PersonA")
