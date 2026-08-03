@@ -43,6 +43,7 @@ export async function PUT(
     data: {
       name: typeof body.name === "string" && body.name.trim() ? body.name.trim() : existing.name,
       bio: typeof body.bio === "string" ? body.bio : existing.bio,
+      residence: typeof body.residence === "string" ? body.residence : existing.residence,
       birthDate: body.birthDate ? new Date(body.birthDate) : existing.birthDate,
       deathDate: body.deathDate ? new Date(body.deathDate) : existing.deathDate,
     },

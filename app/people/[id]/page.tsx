@@ -67,6 +67,9 @@ export default async function PersonPage(props: PageProps<"/people/[id]">) {
           {person.deathDate ? person.deathDate.toLocaleDateString() : ""}
         </p>
       )}
+      {person.residence && (
+        <p className="mt-1 text-sm text-muted">Lives in {person.residence}</p>
+      )}
       {person.bio && <p className="mt-4 text-sm leading-6">{person.bio}</p>}
 
       <div className="mt-6 grid gap-6 sm:grid-cols-3">

@@ -20,6 +20,7 @@ interface PersonFormProps {
   personId?: string;
   initialName?: string;
   initialBio?: string;
+  initialResidence?: string;
   initialBirthDate?: string;
   initialDeathDate?: string;
   otherPeople?: PersonSummary[];
@@ -30,6 +31,7 @@ export function PersonForm({
   personId,
   initialName = "",
   initialBio = "",
+  initialResidence = "",
   initialBirthDate = "",
   initialDeathDate = "",
   otherPeople = [],
@@ -37,6 +39,7 @@ export function PersonForm({
   const router = useRouter();
   const [name, setName] = useState(initialName);
   const [bio, setBio] = useState(initialBio);
+  const [residence, setResidence] = useState(initialResidence);
   const [birthDate, setBirthDate] = useState(initialBirthDate);
   const [deathDate, setDeathDate] = useState(initialDeathDate);
   const [error, setError] = useState<string | null>(null);
@@ -64,6 +67,7 @@ export function PersonForm({
       body: JSON.stringify({
         name,
         bio,
+        residence,
         birthDate: birthDate || null,
         deathDate: deathDate || null,
       }),
@@ -144,6 +148,17 @@ export function PersonForm({
               className={`${inputClass} mt-1`}
             />
           </div>
+        </div>
+        <div>
+          <label htmlFor="residence" className={labelClass}>
+            Residence
+          </label>
+          <input
+            id="residence"
+            value={residence}
+            onChange={(e) => setResidence(e.target.value)}
+            className={`${inputClass} mt-1`}
+          />
         </div>
         <div>
           <label htmlFor="bio" className={labelClass}>

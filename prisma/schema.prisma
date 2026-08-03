@@ -58,6 +58,7 @@ model Person {
   birthDate     DateTime?
   deathDate     DateTime?
   bio           String?
+  residence     String?
   photoMediaId  String?   @unique
   photoMedia    Media?    @relation("PersonPhoto", fields: [photoMediaId], references: [id])
   createdAt     DateTime  @default(now())

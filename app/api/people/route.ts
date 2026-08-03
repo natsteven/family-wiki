@@ -25,6 +25,7 @@ export async function POST(request: Request) {
     data: {
       name,
       bio: typeof body.bio === "string" ? body.bio : null,
+      residence: typeof body.residence === "string" ? body.residence : null,
       birthDate: body.birthDate ? new Date(body.birthDate) : null,
       deathDate: body.deathDate ? new Date(body.deathDate) : null,
     },

@@ -23,12 +23,16 @@ function TreeNode({
   person,
   all,
   depth,
+  rendered,
 }: {
   person: PersonWithParentLinks;
   all: PersonWithParentLinks[];
   depth: number;
+  rendered: Set<string>;
 }) {
-  const children = childrenOf(person, all);
+  const children = childrenOf(person, all).filter((child) => !rendered.has(child.id));
+  for (const child of children) rendered.add(child.id);
+
   return (
     <div className={depth > 0 ? "mt-2 border-l border-border pl-4" : "mt-2"}>
       <Link
@@ -38,7 +42,13 @@ function TreeNode({
         {person.name}
       </Link>
       {children.map((child) => (
-        <TreeNode key={child.id} person={child} all={all} depth={depth + 1} />
+        <TreeNode
+          key={child.id}
+          person={child}
+          all={all}
+          depth={depth + 1}
+          rendered={rendered}
+        />
       ))}
     </div>
   );
@@ -58,10 +68,12 @@ export async function FamilyTree() {
     return <p className="text-sm text-muted">No family members added yet.</p>;
   }
 
+  const rendered = new Set<string>();
+
   return (
     <div>
       {roots.map((root) => (
-        <TreeNode key={root.id} person={root} all={people} depth={0} />
+        <TreeNode key={root.id} person={root} all={people} depth={0} rendered={rendered} />
       ))}
     </div>
   );
