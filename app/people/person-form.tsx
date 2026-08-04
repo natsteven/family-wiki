@@ -19,10 +19,10 @@ interface PersonFormProps {
   mode: "create" | "edit";
   personId?: string;
   initialName?: string;
-  initialBio?: string;
   initialResidence?: string;
   initialBirthDate?: string;
   initialDeathDate?: string;
+  initialBodyMarkdown?: string;
   otherPeople?: PersonSummary[];
 }
 
@@ -30,18 +30,18 @@ export function PersonForm({
   mode,
   personId,
   initialName = "",
-  initialBio = "",
   initialResidence = "",
   initialBirthDate = "",
   initialDeathDate = "",
+  initialBodyMarkdown = "",
   otherPeople = [],
 }: PersonFormProps) {
   const router = useRouter();
   const [name, setName] = useState(initialName);
-  const [bio, setBio] = useState(initialBio);
   const [residence, setResidence] = useState(initialResidence);
   const [birthDate, setBirthDate] = useState(initialBirthDate);
   const [deathDate, setDeathDate] = useState(initialDeathDate);
+  const [bodyMarkdown, setBodyMarkdown] = useState(initialBodyMarkdown);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
@@ -66,10 +66,10 @@ export function PersonForm({
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         name,
-        bio,
         residence,
         birthDate: birthDate || null,
         deathDate: deathDate || null,
+        bodyMarkdown,
       }),
     });
 
@@ -82,7 +82,7 @@ export function PersonForm({
     }
 
     const person = await res.json();
-    router.push(`/people/${person.id}`);
+    router.push(`/people/${person.slug}`);
     router.refresh();
   }
 
@@ -161,15 +161,15 @@ export function PersonForm({
           />
         </div>
         <div>
-          <label htmlFor="bio" className={labelClass}>
-            Bio
+          <label htmlFor="bodyMarkdown" className={labelClass}>
+            Page content (Markdown)
           </label>
           <textarea
-            id="bio"
-            rows={4}
-            value={bio}
-            onChange={(e) => setBio(e.target.value)}
-            className={`${inputClass} mt-1`}
+            id="bodyMarkdown"
+            rows={12}
+            value={bodyMarkdown}
+            onChange={(e) => setBodyMarkdown(e.target.value)}
+            className={`${inputClass} mt-1 font-mono`}
           />
         </div>
         {error && <p className={errorTextClass}>{error}</p>}

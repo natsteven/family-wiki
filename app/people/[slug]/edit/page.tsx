@@ -3,17 +3,20 @@ import { prisma } from "@/lib/db";
 import { PersonForm } from "../../person-form";
 
 export default async function EditPersonPage(
-  props: PageProps<"/people/[id]/edit">,
+  props: PageProps<"/people/[slug]/edit">,
 ) {
-  const { id } = await props.params;
+  const { slug } = await props.params;
 
-  const person = await prisma.person.findUnique({ where: { id } });
+  const person = await prisma.person.findUnique({
+    where: { slug },
+    include: { page: true },
+  });
   if (!person) {
     notFound();
   }
 
   const otherPeople = await prisma.person.findMany({
-    where: { id: { not: id } },
+    where: { id: { not: person.id } },
     orderBy: { name: "asc" },
     select: { id: true, name: true },
   });
@@ -26,10 +29,10 @@ export default async function EditPersonPage(
           mode="edit"
           personId={person.id}
           initialName={person.name}
-          initialBio={person.bio ?? ""}
           initialResidence={person.residence ?? ""}
           initialBirthDate={person.birthDate?.toISOString().slice(0, 10) ?? ""}
           initialDeathDate={person.deathDate?.toISOString().slice(0, 10) ?? ""}
+          initialBodyMarkdown={person.page.bodyMarkdown}
           otherPeople={otherPeople}
         />
       </div>

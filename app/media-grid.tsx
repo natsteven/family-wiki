@@ -4,7 +4,7 @@ export interface MediaGridItem {
   id: string;
   filename: string;
   kind: "PHOTO" | "VIDEO";
-  taggedPeople?: { id: string; name: string }[];
+  taggedPeople?: { id: string; slug: string; name: string }[];
 }
 
 export function MediaGrid({ items }: { items: MediaGridItem[] }) {
@@ -38,7 +38,7 @@ export function MediaGrid({ items }: { items: MediaGridItem[] }) {
                 {item.taggedPeople.map((p) => (
                   <Link
                     key={p.id}
-                    href={`/people/${p.id}`}
+                    href={`/people/${p.slug}`}
                     className="rounded-full bg-background px-2 py-0.5 text-[11px] text-muted hover:text-accent"
                   >
                     {p.name}

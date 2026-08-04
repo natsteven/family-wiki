@@ -1,15 +1,18 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import ReactMarkdown from "react-markdown";
+import remarkGfm from "remark-gfm";
 import { prisma } from "@/lib/db";
 import { MediaGrid } from "@/app/media-grid";
 import { buttonClass } from "@/lib/ui";
 
-export default async function PersonPage(props: PageProps<"/people/[id]">) {
-  const { id } = await props.params;
+export default async function PersonPage(props: PageProps<"/people/[slug]">) {
+  const { slug } = await props.params;
 
   const person = await prisma.person.findUnique({
-    where: { id },
+    where: { slug },
     include: {
+      page: true,
       relationshipsAsA: { include: { personB: true } },
       relationshipsAsB: { include: { personA: true } },
       mediaTags: { include: { media: { include: { tags: { include: { person: true } } } } } },
@@ -43,7 +46,11 @@ export default async function PersonPage(props: PageProps<"/people/[id]">) {
       id: media.id,
       filename: media.filename,
       kind: media.kind,
-      taggedPeople: media.tags.map((t) => ({ id: t.person.id, name: t.person.name })),
+      taggedPeople: media.tags.map((t) => ({
+        id: t.person.id,
+        slug: t.person.slug,
+        name: t.person.name,
+      })),
     }));
 
   const linkedPages = person.pageTags
@@ -55,7 +62,7 @@ export default async function PersonPage(props: PageProps<"/people/[id]">) {
       <div className="flex items-center justify-between">
         <h1 className="text-2xl font-bold tracking-tight">{person.name}</h1>
         <Link
-          href={`/people/${person.id}/edit`}
+          href={`/people/${person.slug}/edit`}
           className="text-sm text-accent hover:underline"
         >
           Edit
@@ -70,13 +77,20 @@ export default async function PersonPage(props: PageProps<"/people/[id]">) {
       {person.residence && (
         <p className="mt-1 text-sm text-muted">Lives in {person.residence}</p>
       )}
-      {person.bio && <p className="mt-4 text-sm leading-6">{person.bio}</p>}
 
       <div className="mt-6 grid gap-6 sm:grid-cols-3">
         <RelationList title="Parents" people={parents} />
         <RelationList title="Spouse(s)" people={spouses} />
         <RelationList title="Children" people={children} />
       </div>
+
+      {person.page.bodyMarkdown && (
+        <article className="mt-6 space-y-4 text-[15px] leading-7 [&_a]:text-accent [&_a]:hover:underline [&_h1]:text-xl [&_h1]:font-bold [&_h2]:text-lg [&_h2]:font-semibold [&_li]:ml-5 [&_li]:list-disc [&_strong]:font-semibold">
+          <ReactMarkdown remarkPlugins={[remarkGfm]}>
+            {person.page.bodyMarkdown}
+          </ReactMarkdown>
+        </article>
+      )}
 
       <section className="mt-10">
         <div className="flex items-center justify-between">
@@ -116,7 +130,7 @@ function RelationList({
   people,
 }: {
   title: string;
-  people: { id: string; name: string }[];
+  people: { slug: string; name: string }[];
 }) {
   if (people.length === 0) return null;
   return (
@@ -126,9 +140,9 @@ function RelationList({
       </h3>
       <ul className="mt-2 space-y-1">
         {people.map((p) => (
-          <li key={p.id}>
+          <li key={p.slug}>
             <Link
-              href={`/people/${p.id}`}
+              href={`/people/${p.slug}`}
               className="text-sm font-medium hover:underline"
             >
               {p.name}

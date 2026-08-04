@@ -49,7 +49,7 @@ export default async function PageViewPage(
           {page.tags.map((tag) => (
             <Link
               key={tag.id}
-              href={`/people/${tag.person.id}`}
+              href={`/people/${tag.person.slug}`}
               className="rounded-full border border-border px-3 py-1 text-sm hover:border-accent hover:text-accent"
             >
               {tag.person.name}

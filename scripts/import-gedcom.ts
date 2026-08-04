@@ -2,6 +2,7 @@ import "dotenv/config";
 import { readFileSync } from "node:fs";
 import { PrismaClient } from "../app/generated/prisma/client";
 import { PrismaBetterSqlite3 } from "@prisma/adapter-better-sqlite3";
+import { uniqueSlug } from "../lib/slug";
 
 // One-off importer for a specific GEDCOM export. Imports only the blood
 // relatives of a hardcoded root individual plus their spouses (not the
@@ -165,6 +166,11 @@ async function main() {
     throw new Error("Usage: tsx scripts/import-gedcom.ts <path-to-ged-file>");
   }
 
+  const admin = await prisma.user.findFirst({ where: { role: "ADMIN" } });
+  if (!admin) {
+    throw new Error("No ADMIN user found -- run `npm run seed` first.");
+  }
+
   const raw = readFileSync(filePath, "utf-8");
   const lines = parseGedcomLines(raw);
   const allRecords = splitRecords(lines);
@@ -247,8 +253,25 @@ async function main() {
     const noteXref = firstChildValue(rec, ["NOTE"]);
     const bio = noteXref ? resolveNote(noteRecords, noteXref) : null;
 
-    const person = await prisma.person.create({
-      data: { name, birthDate, residence, bio },
+    const slug = await uniqueSlug(
+      name,
+      async (candidate) =>
+        (await prisma.person.findUnique({ where: { slug: candidate } })) !== null,
+      "person",
+    );
+
+    const person = await prisma.$transaction(async (tx) => {
+      const page = await tx.page.create({
+        data: {
+          title: name,
+          slug,
+          bodyMarkdown: bio ?? "",
+          authorId: admin.id,
+        },
+      });
+      return tx.person.create({
+        data: { name, slug, birthDate, residence, pageId: page.id },
+      });
     });
     xrefToPersonId.set(xref, person.id);
     console.log(`  created Person: ${name}`);

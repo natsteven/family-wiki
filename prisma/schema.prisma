@@ -50,11 +50,13 @@ model Page {
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
 
-  tags PageTag[]
+  tags   PageTag[]
+  person Person?
 }
 
 model Person {
   id            String   @id @default(uuid())
+  slug          String   @unique
   name          String
   birthDate     DateTime?
   deathDate     DateTime?
@@ -64,6 +66,8 @@ model Person {
   photoMedia    Media?    @relation("PersonPhoto", fields: [photoMediaId], references: [id])
   userId        String?   @unique
   user          User?     @relation(fields: [userId], references: [id])
+  pageId        String    @unique
+  page          Page      @relation(fields: [pageId], references: [id])
   createdAt     DateTime  @default(now())
 
   relationshipsAsA     Relationship[] @relation("PersonA")

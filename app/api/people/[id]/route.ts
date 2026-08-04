@@ -10,6 +10,7 @@ export async function GET(
   const person = await prisma.person.findUnique({
     where: { id },
     include: {
+      page: true,
       relationshipsAsA: { include: { personB: true } },
       relationshipsAsB: { include: { personA: true } },
     },
@@ -38,15 +39,31 @@ export async function PUT(
   }
 
   const body = await request.json();
-  const person = await prisma.person.update({
-    where: { id },
-    data: {
-      name: typeof body.name === "string" && body.name.trim() ? body.name.trim() : existing.name,
-      bio: typeof body.bio === "string" ? body.bio : existing.bio,
-      residence: typeof body.residence === "string" ? body.residence : existing.residence,
-      birthDate: body.birthDate ? new Date(body.birthDate) : existing.birthDate,
-      deathDate: body.deathDate ? new Date(body.deathDate) : existing.deathDate,
-    },
+  const name =
+    typeof body.name === "string" && body.name.trim()
+      ? body.name.trim()
+      : existing.name;
+
+  const person = await prisma.$transaction(async (tx) => {
+    await tx.page.update({
+      where: { id: existing.pageId },
+      data: {
+        title: name,
+        bodyMarkdown:
+          typeof body.bodyMarkdown === "string" ? body.bodyMarkdown : undefined,
+      },
+    });
+
+    return tx.person.update({
+      where: { id },
+      data: {
+        name,
+        bio: typeof body.bio === "string" ? body.bio : existing.bio,
+        residence: typeof body.residence === "string" ? body.residence : existing.residence,
+        birthDate: body.birthDate ? new Date(body.birthDate) : existing.birthDate,
+        deathDate: body.deathDate ? new Date(body.deathDate) : existing.deathDate,
+      },
+    });
   });
 
   return NextResponse.json(person);

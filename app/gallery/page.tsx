@@ -45,7 +45,7 @@ export default async function GalleryPage() {
                   {item.tags.map((tag) => (
                     <Link
                       key={tag.id}
-                      href={`/people/${tag.person.id}`}
+                      href={`/people/${tag.person.slug}`}
                       className="rounded-full bg-background px-2 py-0.5 text-[11px] text-muted hover:text-accent"
                     >
                       {tag.person.name}

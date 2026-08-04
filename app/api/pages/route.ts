@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/db";
-import { slugify } from "@/lib/slug";
+import { uniqueSlug } from "@/lib/slug";
 
 export async function GET() {
   const pages = await prisma.page.findMany({
@@ -26,13 +26,11 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Title is required" }, { status: 400 });
   }
 
-  const baseSlug = slugify(title) || "page";
-  let slug = baseSlug;
-  let suffix = 1;
-  while (await prisma.page.findUnique({ where: { slug } })) {
-    suffix += 1;
-    slug = `${baseSlug}-${suffix}`;
-  }
+  const slug = await uniqueSlug(
+    title,
+    async (candidate) => (await prisma.page.findUnique({ where: { slug: candidate } })) !== null,
+    "page",
+  );
 
   const page = await prisma.page.create({
     data: {

@@ -1,80 +1,143 @@
 import Link from "next/link";
 import { prisma } from "@/lib/db";
 
-type PersonWithParentLinks = Awaited<ReturnType<typeof loadPeople>>[number];
+type PersonWithLinks = Awaited<ReturnType<typeof loadPeople>>[number];
 
 async function loadPeople() {
   return prisma.person.findMany({
     include: {
-      relationshipsAsA: true, // this person is personA: PARENT_OF -> personB is their child
-      relationshipsAsB: true, // this person is personB: PARENT_OF -> personA is their parent
+      relationshipsAsA: true, // this person is personA: PARENT_OF/SPOUSE_OF -> personB
+      relationshipsAsB: true, // this person is personB: PARENT_OF/SPOUSE_OF -> personA
     },
   });
 }
 
-function childrenOf(person: PersonWithParentLinks, all: PersonWithParentLinks[]) {
+interface Row {
+  members: PersonWithLinks[]; // 1 person, or 2 if a couple
+}
+
+function spouseOf(person: PersonWithLinks, all: PersonWithLinks[]): PersonWithLinks | null {
+  const spouseId =
+    person.relationshipsAsA.find((r) => r.type === "SPOUSE_OF")?.personBId ??
+    person.relationshipsAsB.find((r) => r.type === "SPOUSE_OF")?.personAId;
+  return spouseId ? (all.find((p) => p.id === spouseId) ?? null) : null;
+}
+
+function childrenOf(person: PersonWithLinks, all: PersonWithLinks[]): PersonWithLinks[] {
   const childIds = person.relationshipsAsA
     .filter((r) => r.type === "PARENT_OF")
     .map((r) => r.personBId);
   return all.filter((p) => childIds.includes(p.id));
 }
 
-function TreeNode({
-  person,
+function childrenOfRow(row: Row, all: PersonWithLinks[]): PersonWithLinks[] {
+  const seen = new Set<string>();
+  const children: PersonWithLinks[] = [];
+  for (const member of row.members) {
+    for (const child of childrenOf(member, all)) {
+      if (!seen.has(child.id)) {
+        seen.add(child.id);
+        children.push(child);
+      }
+    }
+  }
+  return children;
+}
+
+function TreeRow({
+  row,
   all,
-  depth,
   rendered,
 }: {
-  person: PersonWithParentLinks;
-  all: PersonWithParentLinks[];
-  depth: number;
+  row: Row;
+  all: PersonWithLinks[];
   rendered: Set<string>;
 }) {
-  const children = childrenOf(person, all).filter((child) => !rendered.has(child.id));
+  const children = childrenOfRow(row, all).filter((child) => !rendered.has(child.id));
+  const childRows = groupIntoRows(children, all);
   for (const child of children) rendered.add(child.id);
 
   return (
-    <div className={depth > 0 ? "mt-2 border-l border-border pl-4" : "mt-2"}>
-      <Link
-        href={`/people/${person.id}`}
-        className="inline-block rounded-md px-2 py-1 text-sm font-medium hover:bg-background"
-      >
-        {person.name}
-      </Link>
-      {children.map((child) => (
-        <TreeNode
-          key={child.id}
-          person={child}
-          all={all}
-          depth={depth + 1}
-          rendered={rendered}
-        />
-      ))}
-    </div>
+    <li className="mt-1">
+      <div className="flex items-center gap-2 rounded-md px-2 py-1 hover:bg-background">
+        {row.members.map((person, i) => (
+          <span key={person.id} className="flex items-center gap-2">
+            {i > 0 && <span className="text-accent">&#10084;</span>}
+            <Link
+              href={`/people/${person.slug}`}
+              className="text-sm font-medium hover:text-accent"
+            >
+              {person.name}
+            </Link>
+          </span>
+        ))}
+      </div>
+      {childRows.length > 0 && (
+        <details className="ml-4 border-l border-border pl-4">
+          <summary className="cursor-pointer select-none text-xs text-muted hover:text-accent">
+            {childRows.length === 1 ? "1 child" : `${childRows.length} children`}
+          </summary>
+          <ul>
+            {childRows.map((childRow) => (
+              <TreeRow
+                key={childRow.members[0].id}
+                row={childRow}
+                all={all}
+                rendered={rendered}
+              />
+            ))}
+          </ul>
+        </details>
+      )}
+    </li>
   );
+}
+
+function groupIntoRows(people: PersonWithLinks[], all: PersonWithLinks[]): Row[] {
+  const consumed = new Set<string>();
+  const rows: Row[] = [];
+
+  for (const person of people) {
+    if (consumed.has(person.id)) continue;
+    consumed.add(person.id);
+
+    const spouse = spouseOf(person, all);
+    if (spouse && people.some((p) => p.id === spouse.id) && !consumed.has(spouse.id)) {
+      consumed.add(spouse.id);
+      rows.push({ members: [person, spouse] });
+    } else {
+      rows.push({ members: [person] });
+    }
+  }
+
+  return rows;
 }
 
 export async function FamilyTree() {
   const people = await loadPeople();
 
-  const hasParent = new Set(
-    people.flatMap((p) =>
-      p.relationshipsAsB.filter((r) => r.type === "PARENT_OF").map(() => p.id),
-    ),
-  );
-  const roots = people.filter((p) => !hasParent.has(p.id));
-
   if (people.length === 0) {
     return <p className="text-sm text-muted">No family members added yet.</p>;
   }
 
+  const hasParent = new Set(
+    people
+      .filter((p) => p.relationshipsAsB.some((r) => r.type === "PARENT_OF"))
+      .map((p) => p.id),
+  );
+  const roots = people.filter((p) => !hasParent.has(p.id));
+
   const rendered = new Set<string>();
+  const rootRows = groupIntoRows(roots, people);
+  for (const row of rootRows) {
+    for (const member of row.members) rendered.add(member.id);
+  }
 
   return (
-    <div>
-      {roots.map((root) => (
-        <TreeNode key={root.id} person={root} all={people} depth={0} rendered={rendered} />
+    <ul>
+      {rootRows.map((row) => (
+        <TreeRow key={row.members[0].id} row={row} all={people} rendered={rendered} />
       ))}
-    </div>
+    </ul>
   );
 }

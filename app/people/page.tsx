@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { FamilyTree } from "./tree";
-import { buttonClass } from "@/lib/ui";
+import { buttonClass, cardClass } from "@/lib/ui";
 
 export default function PeoplePage() {
   return (
@@ -11,7 +11,7 @@ export default function PeoplePage() {
           + Add person
         </Link>
       </div>
-      <div className="mt-6 rounded-lg border border-border bg-card p-4">
+      <div className={`mt-6 ${cardClass}`}>
         <FamilyTree />
       </div>
     </main>
