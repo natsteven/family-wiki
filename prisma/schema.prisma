@@ -26,6 +26,7 @@ enum MediaKind {
 enum RelationshipType {
   PARENT_OF
   SPOUSE_OF
+  EX_SPOUSE_OF
 }
 
 model User {
@@ -80,12 +81,12 @@ model Person {
 }
 
 model Relationship {
-  id       String           @id @default(uuid())
-  type     RelationshipType
+  id        String           @id @default(uuid())
+  type      RelationshipType
   personAId String
-  personA   Person          @relation("PersonA", fields: [personAId], references: [id])
+  personA   Person           @relation("PersonA", fields: [personAId], references: [id], onDelete: Cascade)
   personBId String
-  personB   Person          @relation("PersonB", fields: [personBId], references: [id])
+  personB   Person           @relation("PersonB", fields: [personBId], references: [id], onDelete: Cascade)
 
   @@unique([personAId, personBId, type])
 }
