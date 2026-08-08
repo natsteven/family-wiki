@@ -37,47 +37,51 @@ model User {
   role         Role     @default(MEMBER)
   createdAt    DateTime @default(now())
 
-  person         Person?
-  pages          Page[]
-  media          Media[]
-  mediaTagsGiven MediaTag[]
-  pageTagsGiven  PageTag[]
+  person          Person?
+  pages           Page[]
+  media           Media[]
+  mediaTagsGiven  MediaTag[]
+  pageTagsGiven   PageTag[]
+  albumsCreated   Album[]
+  albumItemsAdded AlbumItem[]
+  albumTagsGiven  AlbumTag[]
 }
 
 model Page {
-  id            String   @id @default(uuid())
-  slug          String   @unique
-  title         String
-  bodyMarkdown  String
-  authorId      String
-  author        User     @relation(fields: [authorId], references: [id])
-  createdAt     DateTime @default(now())
-  updatedAt     DateTime @updatedAt
+  id           String   @id @default(uuid())
+  slug         String   @unique
+  title        String
+  bodyMarkdown String
+  authorId     String
+  author       User     @relation(fields: [authorId], references: [id])
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
 
   tags   PageTag[]
   person Person?
 }
 
 model Person {
-  id            String   @id @default(uuid())
-  slug          String   @unique
-  name          String
-  birthDate     DateTime?
-  deathDate     DateTime?
-  bio           String?
-  residence     String?
-  photoMediaId  String?   @unique
-  photoMedia    Media?    @relation("PersonPhoto", fields: [photoMediaId], references: [id])
-  userId        String?   @unique
-  user          User?     @relation(fields: [userId], references: [id])
-  pageId        String    @unique
-  page          Page      @relation(fields: [pageId], references: [id])
-  createdAt     DateTime  @default(now())
+  id           String    @id @default(uuid())
+  slug         String    @unique
+  name         String
+  birthDate    DateTime?
+  deathDate    DateTime?
+  bio          String?
+  residence    String?
+  photoMediaId String?   @unique
+  photoMedia   Media?    @relation("PersonPhoto", fields: [photoMediaId], references: [id])
+  userId       String?   @unique
+  user         User?     @relation(fields: [userId], references: [id])
+  pageId       String    @unique
+  page         Page      @relation(fields: [pageId], references: [id])
+  createdAt    DateTime  @default(now())
 
-  relationshipsAsA     Relationship[] @relation("PersonA")
-  relationshipsAsB     Relationship[] @relation("PersonB")
-  mediaTags            MediaTag[]
-  pageTags             PageTag[]
+  relationshipsAsA Relationship[] @relation("PersonA")
+  relationshipsAsB Relationship[] @relation("PersonB")
+  mediaTags        MediaTag[]
+  pageTags         PageTag[]
+  albumTags        AlbumTag[]
 }
 
 model Relationship {
@@ -105,7 +109,9 @@ model Media {
   createdAt     DateTime  @default(now())
 
   tags          MediaTag[]
-  personPhotoOf Person?    @relation("PersonPhoto")
+  personPhotoOf Person?     @relation("PersonPhoto")
+  albumItems    AlbumItem[]
+  albumCoverOf  Album?      @relation("AlbumCover")
 }
 
 model MediaTag {
@@ -132,4 +138,46 @@ model PageTag {
   createdAt  DateTime @default(now())
 
   @@unique([pageId, personId])
+}
+
+model Album {
+  id           String   @id @default(uuid())
+  slug         String   @unique
+  title        String
+  description  String?
+  coverMediaId String?  @unique
+  coverMedia   Media?   @relation("AlbumCover", fields: [coverMediaId], references: [id])
+  creatorId    String
+  creator      User     @relation(fields: [creatorId], references: [id])
+  createdAt    DateTime @default(now())
+
+  items AlbumItem[]
+  tags  AlbumTag[]
+}
+
+model AlbumItem {
+  id        String   @id @default(uuid())
+  albumId   String
+  album     Album    @relation(fields: [albumId], references: [id], onDelete: Cascade)
+  mediaId   String
+  media     Media    @relation(fields: [mediaId], references: [id], onDelete: Cascade)
+  position  Int
+  addedById String
+  addedBy   User     @relation(fields: [addedById], references: [id])
+  createdAt DateTime @default(now())
+
+  @@unique([albumId, mediaId])
+}
+
+model AlbumTag {
+  id         String   @id @default(uuid())
+  albumId    String
+  album      Album    @relation(fields: [albumId], references: [id], onDelete: Cascade)
+  personId   String
+  person     Person   @relation(fields: [personId], references: [id], onDelete: Cascade)
+  taggedById String
+  taggedBy   User     @relation(fields: [taggedById], references: [id])
+  createdAt  DateTime @default(now())
+
+  @@unique([albumId, personId])
 }

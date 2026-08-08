@@ -61,6 +61,37 @@ Same shape, same purpose, but for tagging people within Page content
 table rather than a polymorphic one so each has its own FK/cascade
 semantics.
 
+## Albums: curated Media collections, not derived from tags
+
+`Album` is its own model (own slug, own `/albums/[slug]` route) — it does
+**not** reuse `Page` the way `Person` does, because it needs
+gallery-specific fields (`coverMediaId`, ordered membership) that don't fit
+Page's markdown-document shape. Albums are flat; there's no
+parent-album/nesting concept.
+
+Three things that look like they could collapse into one but are kept
+deliberately separate, mirroring the Media/PersonPhoto split above:
+
+- **`AlbumItem`** (join table, `Album` ↔ `Media`) is explicit,
+  manually-curated membership — adding a photo to an album is a distinct
+  action from tagging people in it. It carries a `position` (int) for
+  manual ordering and is *not* derived from `MediaTag`; a photo can be in
+  an album without every tagged person being "about" that album, and vice
+  versa.
+- **`AlbumTag`** (join table, `Album` ↔ `Person`) is a separate explicit
+  tagging step — same shape as `MediaTag`/`PageTag` — that controls which
+  people's pages show the album (see the "Albums" section on
+  `/people/[slug]`). Tagging an album to a person does not tag that person
+  on every photo inside it, and adding a tagged person's photo to the
+  album doesn't auto-tag the album to them.
+- **`Album.coverMediaId`** is optional and independent of membership order:
+  if unset, the UI falls back to the first `AlbumItem` by `position`.
+  Setting it explicitly (via `PUT /api/albums/[slug]` with
+  `coverMediaId`) does not change item order or require the cover to stay
+  the first item. `app/api/albums/[slug]/items/route.ts`'s `POST` handler
+  auto-sets it to the first photo ever added to an empty album; `DELETE`
+  reassigns it to the new first item if the cover photo is removed.
+
 ## IDs and slugs
 
 Every model uses a `uuid()` primary key. `Page` and `Person` additionally

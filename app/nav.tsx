@@ -7,6 +7,7 @@ const navLinks = [
   { href: "/pages", label: "Pages" },
   { href: "/people", label: "Family Tree" },
   { href: "/gallery", label: "Gallery" },
+  { href: "/albums", label: "Albums" },
 ];
 
 export function Nav() {
