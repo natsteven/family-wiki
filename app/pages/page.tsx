@@ -1,12 +1,22 @@
 import Link from "next/link";
 import { prisma } from "@/lib/db";
 import { buttonClass } from "@/lib/ui";
+import { PagesBrowser, type PageListItem } from "@/app/pages/pages-browser";
 
 export default async function PagesListPage() {
   const pages = await prisma.page.findMany({
     orderBy: { updatedAt: "desc" },
     include: { author: { select: { name: true } }, person: true },
   });
+
+  const items: PageListItem[] = pages.map((page) => ({
+    id: page.id,
+    slug: page.slug,
+    title: page.title,
+    href: page.person ? `/people/${page.person.slug}` : `/pages/${page.slug}`,
+    authorName: page.author.name,
+    isSelfAuthored: page.author.name === page.title,
+  }));
 
   return (
     <main className="mx-auto w-full max-w-3xl px-4 py-10 sm:px-8">
@@ -16,22 +26,11 @@ export default async function PagesListPage() {
           + New page
         </Link>
       </div>
-      <ul className="mt-6 divide-y divide-border rounded-lg border border-border bg-card">
-        {pages.map((page) => (
-          <li key={page.id} className="px-4 py-3 text-sm">
-            <Link
-              href={page.person ? `/people/${page.person.slug}` : `/pages/${page.slug}`}
-              className="font-medium hover:underline"
-            >
-              {page.title}
-            </Link>
-            <span className="text-muted"> — by {page.author.name}</span>
-          </li>
-        ))}
-        {pages.length === 0 && (
-          <li className="px-4 py-3 text-sm text-muted">No pages yet.</li>
-        )}
-      </ul>
+      {items.length === 0 ? (
+        <p className="mt-6 text-sm text-muted">No pages yet.</p>
+      ) : (
+        <PagesBrowser pages={items} />
+      )}
     </main>
   );
 }
