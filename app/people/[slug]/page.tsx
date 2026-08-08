@@ -17,6 +17,7 @@ export default async function PersonPage(props: PageProps<"/people/[slug]">) {
       relationshipsAsB: { include: { personA: true } },
       mediaTags: { include: { media: { include: { tags: { include: { person: true } } } } } },
       pageTags: { include: { page: true } },
+      albumTags: { include: { album: { include: { coverMedia: true } } } },
     },
   });
 
@@ -38,6 +39,14 @@ export default async function PersonPage(props: PageProps<"/people/[slug]">) {
       .filter((r) => r.type === "SPOUSE_OF")
       .map((r) => r.personA),
   ];
+  const formerSpouses = [
+    ...person.relationshipsAsA
+      .filter((r) => r.type === "EX_SPOUSE_OF")
+      .map((r) => r.personB),
+    ...person.relationshipsAsB
+      .filter((r) => r.type === "EX_SPOUSE_OF")
+      .map((r) => r.personA),
+  ];
 
   const photos = person.mediaTags
     .map((t) => t.media)
@@ -57,6 +66,10 @@ export default async function PersonPage(props: PageProps<"/people/[slug]">) {
   const linkedPages = person.pageTags
     .map((t) => t.page)
     .sort((a, b) => b.updatedAt.getTime() - a.updatedAt.getTime());
+
+  const albums = person.albumTags
+    .map((t) => t.album)
+    .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
 
   return (
     <main className="mx-auto w-full max-w-2xl px-4 py-10 sm:px-8">
@@ -83,6 +96,7 @@ export default async function PersonPage(props: PageProps<"/people/[slug]">) {
         <RelationList title="Parents" people={parents} />
         <RelationList title="Spouse(s)" people={spouses} />
         <RelationList title="Children" people={children} />
+        <RelationList title="Former spouse(s)" people={formerSpouses} />
       </div>
 
       {person.page.bodyMarkdown && (
@@ -104,6 +118,39 @@ export default async function PersonPage(props: PageProps<"/people/[slug]">) {
           <MediaGrid items={photos} />
         </div>
       </section>
+
+      {albums.length > 0 && (
+        <section className="mt-10">
+          <h2 className="text-lg font-semibold">Albums</h2>
+          <div className="mt-3 grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4">
+            {albums.map((album) => (
+              <Link
+                key={album.id}
+                href={`/albums/${album.slug}`}
+                className="overflow-hidden rounded-lg border border-border bg-card"
+              >
+                {album.coverMedia && album.coverMedia.kind === "PHOTO" ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={`/api/media/${album.coverMedia.id}/thumbnail`}
+                    alt={album.title}
+                    className="h-32 w-full object-cover"
+                  />
+                ) : (
+                  <div className="flex h-32 w-full items-center justify-center bg-background text-sm text-muted">
+                    No cover
+                  </div>
+                )}
+                <div className="p-2">
+                  <div className="truncate text-sm font-medium">
+                    {album.title}
+                  </div>
+                </div>
+              </Link>
+            ))}
+          </div>
+        </section>
+      )}
 
       {linkedPages.length > 0 && (
         <section className="mt-10">

@@ -9,7 +9,11 @@ export default async function EditPersonPage(
 
   const person = await prisma.person.findUnique({
     where: { slug },
-    include: { page: true },
+    include: {
+      page: true,
+      relationshipsAsA: { include: { personB: true } },
+      relationshipsAsB: { include: { personA: true } },
+    },
   });
   if (!person) {
     notFound();
@@ -20,6 +24,33 @@ export default async function EditPersonPage(
     orderBy: { name: "asc" },
     select: { id: true, name: true },
   });
+
+  const relationLabels: Record<string, string> = {
+    PARENT_OF: "Parent of",
+    SPOUSE_OF: "Spouse of",
+    EX_SPOUSE_OF: "Ex-spouse of",
+  };
+
+  const existingRelations = [
+    ...person.relationshipsAsA.map((r) => ({
+      id: r.id,
+      type: r.type,
+      label:
+        r.type === "PARENT_OF"
+          ? "Parent of"
+          : relationLabels[r.type],
+      otherPersonName: r.personB.name,
+    })),
+    ...person.relationshipsAsB.map((r) => ({
+      id: r.id,
+      type: r.type,
+      label:
+        r.type === "PARENT_OF"
+          ? "Child of"
+          : relationLabels[r.type],
+      otherPersonName: r.personA.name,
+    })),
+  ];
 
   return (
     <main className="mx-auto w-full max-w-2xl px-4 py-10 sm:px-8">
@@ -34,6 +65,7 @@ export default async function EditPersonPage(
           initialDeathDate={person.deathDate?.toISOString().slice(0, 10) ?? ""}
           initialBodyMarkdown={person.page.bodyMarkdown}
           otherPeople={otherPeople}
+          existingRelations={existingRelations}
         />
       </div>
     </main>

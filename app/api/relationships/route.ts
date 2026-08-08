@@ -3,7 +3,11 @@ import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import type { RelationshipType } from "@/app/generated/prisma/client";
 
-const VALID_TYPES = new Set<RelationshipType>(["PARENT_OF", "SPOUSE_OF"]);
+const VALID_TYPES = new Set<RelationshipType>([
+  "PARENT_OF",
+  "SPOUSE_OF",
+  "EX_SPOUSE_OF",
+]);
 
 function isRelationshipType(value: unknown): value is RelationshipType {
   return typeof value === "string" && VALID_TYPES.has(value as RelationshipType);

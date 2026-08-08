@@ -84,6 +84,13 @@ export async function DELETE(
     return NextResponse.json({ error: "Not found" }, { status: 404 });
   }
 
-  await prisma.person.delete({ where: { id } });
+  // Relationships cascade automatically. The person's page has no purpose
+  // once the person is gone, so remove it too; the linked user account (if
+  // any) is left alone since it may still be a valid login.
+  await prisma.$transaction([
+    prisma.person.delete({ where: { id } }),
+    prisma.page.delete({ where: { id: existing.pageId } }),
+  ]);
+
   return NextResponse.json({ ok: true });
 }

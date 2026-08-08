@@ -15,6 +15,15 @@ interface PersonSummary {
   name: string;
 }
 
+type RelationType = "PARENT_OF" | "SPOUSE_OF" | "EX_SPOUSE_OF";
+
+interface ExistingRelation {
+  id: string;
+  type: RelationType;
+  label: string;
+  otherPersonName: string;
+}
+
 interface PersonFormProps {
   mode: "create" | "edit";
   personId?: string;
@@ -24,6 +33,7 @@ interface PersonFormProps {
   initialDeathDate?: string;
   initialBodyMarkdown?: string;
   otherPeople?: PersonSummary[];
+  existingRelations?: ExistingRelation[];
 }
 
 export function PersonForm({
@@ -35,6 +45,7 @@ export function PersonForm({
   initialDeathDate = "",
   initialBodyMarkdown = "",
   otherPeople = [],
+  existingRelations = [],
 }: PersonFormProps) {
   const router = useRouter();
   const [name, setName] = useState(initialName);
@@ -44,11 +55,11 @@ export function PersonForm({
   const [bodyMarkdown, setBodyMarkdown] = useState(initialBodyMarkdown);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [removingRelationId, setRemovingRelationId] = useState<string | null>(null);
 
   const [relatedPersonId, setRelatedPersonId] = useState(otherPeople[0]?.id ?? "");
-  const [relationType, setRelationType] = useState<"PARENT_OF" | "SPOUSE_OF">(
-    "PARENT_OF",
-  );
+  const [relationType, setRelationType] = useState<RelationType>("PARENT_OF");
   const [relationDirection, setRelationDirection] = useState<"asParent" | "asChild">(
     "asParent",
   );
@@ -91,7 +102,7 @@ export function PersonForm({
     if (!personId || !relatedPersonId) return;
 
     const [personAId, personBId] =
-      relationType === "SPOUSE_OF"
+      relationType === "SPOUSE_OF" || relationType === "EX_SPOUSE_OF"
         ? [personId, relatedPersonId]
         : relationDirection === "asParent"
           ? [personId, relatedPersonId] // this person is the parent
@@ -105,6 +116,38 @@ export function PersonForm({
 
     if (res.ok) {
       router.refresh();
+    }
+  }
+
+  async function handleRemoveRelation(relationId: string) {
+    setRemovingRelationId(relationId);
+    const res = await fetch(`/api/relationships?id=${relationId}`, {
+      method: "DELETE",
+    });
+    setRemovingRelationId(null);
+    if (res.ok) {
+      router.refresh();
+    }
+  }
+
+  async function handleDeletePerson() {
+    if (!personId) return;
+    if (
+      !window.confirm(
+        `Delete ${name}? This removes their page and all recorded relationships. This can't be undone.`,
+      )
+    ) {
+      return;
+    }
+    setDeleting(true);
+    const res = await fetch(`/api/people/${personId}`, { method: "DELETE" });
+    setDeleting(false);
+    if (res.ok) {
+      router.push("/people");
+      router.refresh();
+    } else {
+      const data = await res.json().catch(() => ({}));
+      setError(data.error ?? "Couldn't delete this person.");
     }
   }
 
@@ -178,6 +221,32 @@ export function PersonForm({
         </button>
       </form>
 
+      {mode === "edit" && existingRelations.length > 0 && (
+        <div className="border-t border-border pt-6">
+          <h3 className="text-sm font-semibold">Relations</h3>
+          <ul className="mt-3 divide-y divide-border rounded-lg border border-border bg-card">
+            {existingRelations.map((rel) => (
+              <li
+                key={rel.id}
+                className="flex items-center justify-between px-4 py-2 text-sm"
+              >
+                <span>
+                  {rel.label} <span className="font-medium">{rel.otherPersonName}</span>
+                </span>
+                <button
+                  type="button"
+                  onClick={() => handleRemoveRelation(rel.id)}
+                  disabled={removingRelationId === rel.id}
+                  className="text-xs text-muted hover:text-red-500 disabled:opacity-50"
+                >
+                  {removingRelationId === rel.id ? "Removing…" : "Remove"}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
       {mode === "edit" && otherPeople.length > 0 && (
         <form
           onSubmit={handleAddRelation}
@@ -188,11 +257,12 @@ export function PersonForm({
           </div>
           <select
             value={relationType}
-            onChange={(e) => setRelationType(e.target.value as "PARENT_OF" | "SPOUSE_OF")}
+            onChange={(e) => setRelationType(e.target.value as RelationType)}
             className={inputClass}
           >
             <option value="PARENT_OF">Parent/child</option>
             <option value="SPOUSE_OF">Spouse</option>
+            <option value="EX_SPOUSE_OF">Ex-spouse</option>
           </select>
           {relationType === "PARENT_OF" && (
             <select
@@ -219,6 +289,19 @@ export function PersonForm({
             Add
           </button>
         </form>
+      )}
+
+      {mode === "edit" && (
+        <div className="border-t border-border pt-6">
+          <button
+            type="button"
+            onClick={handleDeletePerson}
+            disabled={deleting}
+            className="text-sm text-red-500 hover:underline disabled:opacity-50"
+          >
+            {deleting ? "Deleting…" : "Delete this person"}
+          </button>
+        </div>
       )}
     </div>
   );
