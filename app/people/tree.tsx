@@ -120,8 +120,14 @@ function groupIntoRows(people: PersonWithLinks[], all: PersonWithLinks[]): Row[]
     if (consumed.has(person.id)) continue;
     consumed.add(person.id);
 
+    // Look for the spouse across everyone, not just this slice, so a
+    // married-in partner (who has no parents of their own, and so would
+    // otherwise surface as an unrelated root) gets attached to their
+    // blood-relative partner's row instead. If the spouse has their own
+    // recorded parents, leave them to appear solo under their own
+    // parents' branch instead of duplicating them here.
     const spouse = spouseOf(person, all);
-    if (spouse && people.some((p) => p.id === spouse.id) && !consumed.has(spouse.id)) {
+    if (spouse && !consumed.has(spouse.id) && !hasParentIn(spouse, all)) {
       consumed.add(spouse.id);
       rows.push({ members: [person, spouse] });
     } else {
@@ -144,7 +150,18 @@ export async function FamilyTree() {
       .filter((p) => p.relationshipsAsB.some((r) => r.type === "PARENT_OF"))
       .map((p) => p.id),
   );
-  const roots = people.filter((p) => !hasParent.has(p.id));
+  // A parentless person whose spouse does have parents recorded married into
+  // the family — they belong on their spouse's row, not as their own root.
+  const marriedIntoNonRoot = new Set(
+    people
+      .filter((p) => !hasParent.has(p.id))
+      .filter((p) => {
+        const spouse = spouseOf(p, people);
+        return spouse && hasParent.has(spouse.id);
+      })
+      .map((p) => p.id),
+  );
+  const roots = people.filter((p) => !hasParent.has(p.id) && !marriedIntoNonRoot.has(p.id));
 
   const rendered = new Set<string>();
   const rootRows = groupIntoRows(roots, people);
