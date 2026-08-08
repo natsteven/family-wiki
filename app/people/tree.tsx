@@ -44,6 +44,12 @@ function childrenOfRow(row: Row, all: PersonWithLinks[]): PersonWithLinks[] {
   return children;
 }
 
+function hasParentIn(person: PersonWithLinks, all: PersonWithLinks[]): boolean {
+  return person.relationshipsAsB.some(
+    (r) => r.type === "PARENT_OF" && all.some((p) => p.id === r.personAId),
+  );
+}
+
 function TreeRow({
   row,
   all,
@@ -60,17 +66,30 @@ function TreeRow({
   return (
     <li className="mt-1">
       <div className="flex items-center gap-2 rounded-md px-2 py-1 hover:bg-background">
-        {row.members.map((person, i) => (
-          <span key={person.id} className="flex items-center gap-2">
-            {i > 0 && <span className="text-accent">&#10084;</span>}
-            <Link
-              href={`/people/${person.slug}`}
-              className="text-sm font-medium hover:text-accent"
-            >
-              {person.name}
-            </Link>
-          </span>
-        ))}
+        {row.members.map((person, i) => {
+          // Only spouses (not the first/blood member of a row) can be "married in",
+          // and only if they have no recorded parents of their own.
+          const marriedIn = i > 0 && !hasParentIn(person, all);
+          return (
+            <span key={person.id} className="flex items-center gap-2">
+              {i > 0 && <span className="text-accent">&#10084;</span>}
+              <Link
+                href={`/people/${person.slug}`}
+                className="text-sm font-medium hover:text-accent"
+              >
+                {person.name}
+              </Link>
+              {marriedIn && (
+                <span
+                  title="Married into the family"
+                  className="rounded-full border border-border px-1.5 py-0.5 text-[10px] uppercase tracking-wide text-muted"
+                >
+                  married in
+                </span>
+              )}
+            </span>
+          );
+        })}
       </div>
       {childRows.length > 0 && (
         <details className="ml-4 border-l border-border pl-4">
