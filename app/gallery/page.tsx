@@ -2,6 +2,9 @@ import Link from "next/link";
 import { prisma } from "@/lib/db";
 import { buttonClass } from "@/lib/ui";
 import { PersonTagPicker } from "@/app/person-tag-picker";
+import { PhotoLightboxProvider } from "@/app/photo-lightbox";
+import { GalleryPhoto } from "@/app/gallery/gallery-photo";
+import { TagChip } from "@/app/tag-chip";
 
 export default async function GalleryPage() {
   const media = await prisma.media.findMany({
@@ -12,6 +15,19 @@ export default async function GalleryPage() {
     },
   });
 
+  const photos = media
+    .filter((item) => item.kind === "PHOTO")
+    .map((item) => ({
+      id: item.id,
+      filename: item.filename,
+      title: item.title,
+      taggedPeople: item.tags.map((tag) => ({
+        id: tag.personId,
+        slug: tag.person.slug,
+        name: tag.person.name,
+      })),
+    }));
+
   return (
     <main className="mx-auto w-full max-w-5xl px-4 py-10 sm:px-8">
       <div className="flex items-center justify-between">
@@ -20,6 +36,7 @@ export default async function GalleryPage() {
           + Upload
         </Link>
       </div>
+      <PhotoLightboxProvider photos={photos}>
       <div className="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4">
         {media.map((item) => (
           <div
@@ -27,29 +44,37 @@ export default async function GalleryPage() {
             className="overflow-hidden rounded-lg border border-border bg-card"
           >
             {item.kind === "PHOTO" ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
-                src={`/api/media/${item.id}/thumbnail`}
-                alt={item.filename}
-                className="h-40 w-full object-cover"
-              />
+              <GalleryPhoto id={item.id} filename={item.filename} />
+            ) : item.kind === "PDF" ? (
+              <a
+                href={`/api/media/${item.id}/full`}
+                target="_blank"
+                rel="noreferrer"
+                className="flex h-40 w-full items-center justify-center bg-background text-sm text-muted hover:text-accent"
+              >
+                PDF
+              </a>
             ) : (
-              <div className="flex h-40 w-full items-center justify-center bg-background text-sm text-muted">
-                Video
-              </div>
+              <video
+                src={`/api/media/${item.id}/full`}
+                controls
+                className="h-40 w-full bg-black object-contain"
+              />
             )}
             <div className="p-2">
-              <div className="truncate text-xs text-muted">{item.filename}</div>
+              <div className="truncate text-xs text-muted">
+                {item.title ?? item.filename}
+              </div>
               {item.tags.length > 0 && (
                 <div className="mt-1 flex flex-wrap gap-1">
                   {item.tags.map((tag) => (
-                    <Link
+                    <TagChip
                       key={tag.id}
-                      href={`/people/${tag.person.slug}`}
-                      className="rounded-full bg-background px-2 py-0.5 text-[11px] text-muted hover:text-accent"
-                    >
-                      {tag.person.name}
-                    </Link>
+                      id={tag.personId}
+                      slug={tag.person.slug}
+                      name={tag.person.name}
+                      tagEndpoint={`/api/media/${item.id}/tags`}
+                    />
                   ))}
                 </div>
               )}
@@ -74,6 +99,7 @@ export default async function GalleryPage() {
           </p>
         )}
       </div>
+      </PhotoLightboxProvider>
     </main>
   );
 }

@@ -45,6 +45,7 @@ export default async function PersonPage(props: PageProps<"/people/[slug]">) {
     .map((media) => ({
       id: media.id,
       filename: media.filename,
+      title: media.title,
       kind: media.kind,
       taggedPeople: media.tags.map((t) => ({
         id: t.person.id,

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { prisma } from "@/lib/db";
@@ -14,11 +14,16 @@ export default async function PageViewPage(
     include: {
       author: { select: { name: true } },
       tags: { include: { person: true } },
+      person: true,
     },
   });
 
   if (!page) {
     notFound();
+  }
+
+  if (page.person) {
+    redirect(`/people/${page.person.slug}`);
   }
 
   return (

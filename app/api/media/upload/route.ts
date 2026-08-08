@@ -15,6 +15,11 @@ export async function POST(request: Request) {
 
   const formData = await request.formData();
   const file = formData.get("file");
+  const rawTitle = formData.get("title");
+  const title =
+    typeof rawTitle === "string" && rawTitle.trim().length > 0
+      ? rawTitle.trim()
+      : null;
   const personIds = formData
     .getAll("personIds")
     .filter((v): v is string => typeof v === "string" && v.length > 0);
@@ -46,6 +51,7 @@ export async function POST(request: Request) {
   const media = await prisma.media.create({
     data: {
       filename: file.name,
+      title,
       storedPath,
       thumbnailPath,
       mimeType: file.type,

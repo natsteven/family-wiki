@@ -1,16 +1,18 @@
-import Link from "next/link";
+"use client";
+
+import { PhotoLightboxProvider, useOpenLightbox } from "@/app/photo-lightbox";
+import { TagChip } from "@/app/tag-chip";
 
 export interface MediaGridItem {
   id: string;
   filename: string;
-  kind: "PHOTO" | "VIDEO";
+  title?: string | null;
+  kind: "PHOTO" | "VIDEO" | "PDF";
   taggedPeople?: { id: string; slug: string; name: string }[];
 }
 
-export function MediaGrid({ items }: { items: MediaGridItem[] }) {
-  if (items.length === 0) {
-    return <p className="text-sm text-muted">No photos yet.</p>;
-  }
+function MediaGridInner({ items }: { items: MediaGridItem[] }) {
+  const openLightbox = useOpenLightbox();
 
   return (
     <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4">
@@ -24,25 +26,39 @@ export function MediaGrid({ items }: { items: MediaGridItem[] }) {
             <img
               src={`/api/media/${item.id}/thumbnail`}
               alt={item.filename}
-              className="h-40 w-full object-cover"
+              onClick={() => openLightbox(item.id)}
+              className="h-40 w-full cursor-pointer object-cover"
             />
+          ) : item.kind === "PDF" ? (
+            <a
+              href={`/api/media/${item.id}/full`}
+              target="_blank"
+              rel="noreferrer"
+              className="flex h-40 w-full items-center justify-center bg-background text-sm text-muted hover:text-accent"
+            >
+              PDF
+            </a>
           ) : (
-            <div className="flex h-40 w-full items-center justify-center bg-background text-sm text-muted">
-              Video
-            </div>
+            <video
+              src={`/api/media/${item.id}/full`}
+              controls
+              className="h-40 w-full bg-black object-contain"
+            />
           )}
           <div className="p-2">
-            <div className="truncate text-xs text-muted">{item.filename}</div>
+            <div className="truncate text-xs text-muted">
+              {item.title ?? item.filename}
+            </div>
             {item.taggedPeople && item.taggedPeople.length > 0 && (
               <div className="mt-1 flex flex-wrap gap-1">
                 {item.taggedPeople.map((p) => (
-                  <Link
+                  <TagChip
                     key={p.id}
-                    href={`/people/${p.slug}`}
-                    className="rounded-full bg-background px-2 py-0.5 text-[11px] text-muted hover:text-accent"
-                  >
-                    {p.name}
-                  </Link>
+                    id={p.id}
+                    slug={p.slug}
+                    name={p.name}
+                    tagEndpoint={`/api/media/${item.id}/tags`}
+                  />
                 ))}
               </div>
             )}
@@ -56,5 +72,19 @@ export function MediaGrid({ items }: { items: MediaGridItem[] }) {
         </div>
       ))}
     </div>
+  );
+}
+
+export function MediaGrid({ items }: { items: MediaGridItem[] }) {
+  if (items.length === 0) {
+    return <p className="text-sm text-muted">No photos yet.</p>;
+  }
+
+  const photos = items.filter((item) => item.kind === "PHOTO");
+
+  return (
+    <PhotoLightboxProvider photos={photos}>
+      <MediaGridInner items={items} />
+    </PhotoLightboxProvider>
   );
 }

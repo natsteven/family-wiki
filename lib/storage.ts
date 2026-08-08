@@ -19,10 +19,14 @@ const VIDEO_MIME_TYPES = new Set([
   "video/quicktime",
   "video/webm",
 ]);
+const PDF_MIME_TYPES = new Set(["application/pdf"]);
 
-export function mediaKindForMimeType(mimeType: string): "PHOTO" | "VIDEO" | null {
+export function mediaKindForMimeType(
+  mimeType: string,
+): "PHOTO" | "VIDEO" | "PDF" | null {
   if (PHOTO_MIME_TYPES.has(mimeType)) return "PHOTO";
   if (VIDEO_MIME_TYPES.has(mimeType)) return "VIDEO";
+  if (PDF_MIME_TYPES.has(mimeType)) return "PDF";
   return null;
 }
 
@@ -35,6 +39,7 @@ function extensionForMimeType(mimeType: string): string {
     "video/mp4": "mp4",
     "video/quicktime": "mov",
     "video/webm": "webm",
+    "application/pdf": "pdf",
   };
   return map[mimeType] ?? "bin";
 }

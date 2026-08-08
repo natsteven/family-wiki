@@ -18,6 +18,7 @@ enum Role {
 enum MediaKind {
   PHOTO
   VIDEO
+  PDF
 }
 
 enum RelationshipType {
@@ -90,6 +91,7 @@ model Relationship {
 model Media {
   id            String    @id @default(uuid())
   filename      String
+  title         String?
   storedPath    String
   mimeType      String
   sizeBytes     Int

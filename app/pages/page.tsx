@@ -5,7 +5,7 @@ import { buttonClass } from "@/lib/ui";
 export default async function PagesListPage() {
   const pages = await prisma.page.findMany({
     orderBy: { updatedAt: "desc" },
-    include: { author: { select: { name: true } } },
+    include: { author: { select: { name: true } }, person: true },
   });
 
   return (
@@ -20,7 +20,7 @@ export default async function PagesListPage() {
         {pages.map((page) => (
           <li key={page.id} className="px-4 py-3 text-sm">
             <Link
-              href={`/pages/${page.slug}`}
+              href={page.person ? `/people/${page.person.slug}` : `/pages/${page.slug}`}
               className="font-medium hover:underline"
             >
               {page.title}

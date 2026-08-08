@@ -15,6 +15,7 @@ function UploadForm() {
   const prefillPersonId = searchParams.get("personId");
 
   const [file, setFile] = useState<File | null>(null);
+  const [title, setTitle] = useState("");
   const [people, setPeople] = useState<PersonSummary[]>([]);
   const [selectedPersonIds, setSelectedPersonIds] = useState<string[]>([]);
   const [error, setError] = useState<string | null>(null);
@@ -49,6 +50,9 @@ function UploadForm() {
 
     const formData = new FormData();
     formData.append("file", file);
+    if (title.trim()) {
+      formData.append("title", title.trim());
+    }
     for (const personId of selectedPersonIds) {
       formData.append("personIds", personId);
     }
@@ -73,7 +77,7 @@ function UploadForm() {
   return (
     <main className="mx-auto w-full max-w-md px-4 py-10 sm:px-0">
       <h1 className="text-2xl font-bold tracking-tight">
-        Upload photo or video
+        Upload photo, video, or PDF
       </h1>
       {prefillPerson && (
         <p className="mt-1 text-sm text-muted">
@@ -83,10 +87,23 @@ function UploadForm() {
       <form onSubmit={handleSubmit} className="mt-6 flex flex-col gap-4">
         <input
           type="file"
-          accept="image/*,video/*"
+          accept="image/*,video/*,application/pdf"
           onChange={(e) => setFile(e.target.files?.[0] ?? null)}
           className="text-sm file:mr-3 file:rounded-md file:border-0 file:bg-accent file:px-3 file:py-2 file:text-sm file:font-medium file:text-accent-foreground"
         />
+
+        <div>
+          <label className={labelClass} htmlFor="title">
+            Title (optional)
+          </label>
+          <input
+            id="title"
+            type="text"
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+            className={`${inputClass} mt-1`}
+          />
+        </div>
 
         {people.length > 0 && (
           <div>
