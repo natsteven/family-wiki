@@ -7,7 +7,7 @@ export interface MediaGridItem {
   id: string;
   filename: string;
   title?: string | null;
-  kind: "PHOTO" | "VIDEO" | "PDF";
+  kind: "PHOTO" | "VIDEO" | "PDF" | "AUDIO" | "DOCUMENT";
   taggedPeople?: { id: string; slug: string; name: string }[];
 }
 
@@ -38,12 +38,29 @@ function MediaGridInner({ items }: { items: MediaGridItem[] }) {
             >
               PDF
             </a>
-          ) : (
+          ) : item.kind === "VIDEO" ? (
             <video
               src={`/api/media/${item.id}/full`}
               controls
               className="h-40 w-full bg-black object-contain"
             />
+          ) : item.kind === "AUDIO" ? (
+            <div className="flex h-40 w-full items-center justify-center bg-background p-2">
+              <audio
+                src={`/api/media/${item.id}/full`}
+                controls
+                className="w-full"
+              />
+            </div>
+          ) : (
+            <a
+              href={`/api/media/${item.id}/full`}
+              target="_blank"
+              rel="noreferrer"
+              className="flex h-40 w-full items-center justify-center bg-background text-sm text-muted hover:text-accent"
+            >
+              Document
+            </a>
           )}
           <div className="p-2">
             <div className="truncate text-xs text-muted">

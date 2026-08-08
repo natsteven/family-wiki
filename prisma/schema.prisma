@@ -19,6 +19,8 @@ enum MediaKind {
   PHOTO
   VIDEO
   PDF
+  AUDIO
+  DOCUMENT
 }
 
 enum RelationshipType {

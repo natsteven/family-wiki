@@ -20,13 +20,19 @@ const VIDEO_MIME_TYPES = new Set([
   "video/webm",
 ]);
 const PDF_MIME_TYPES = new Set(["application/pdf"]);
+const AUDIO_MIME_TYPES = new Set(["audio/mpeg"]);
+const DOCUMENT_MIME_TYPES = new Set([
+  "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+]);
 
 export function mediaKindForMimeType(
   mimeType: string,
-): "PHOTO" | "VIDEO" | "PDF" | null {
+): "PHOTO" | "VIDEO" | "PDF" | "AUDIO" | "DOCUMENT" | null {
   if (PHOTO_MIME_TYPES.has(mimeType)) return "PHOTO";
   if (VIDEO_MIME_TYPES.has(mimeType)) return "VIDEO";
   if (PDF_MIME_TYPES.has(mimeType)) return "PDF";
+  if (AUDIO_MIME_TYPES.has(mimeType)) return "AUDIO";
+  if (DOCUMENT_MIME_TYPES.has(mimeType)) return "DOCUMENT";
   return null;
 }
 
@@ -40,6 +46,9 @@ function extensionForMimeType(mimeType: string): string {
     "video/quicktime": "mov",
     "video/webm": "webm",
     "application/pdf": "pdf",
+    "audio/mpeg": "mp3",
+    "application/vnd.openxmlformats-officedocument.wordprocessingml.document":
+      "docx",
   };
   return map[mimeType] ?? "bin";
 }
