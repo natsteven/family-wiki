@@ -74,10 +74,20 @@ export async function saveFaceCrop(
 ): Promise<string> {
   await mkdir(MEDIA_DIR, { recursive: true });
 
-  const image = sharp(imageBuffer);
-  const metadata = await image.metadata();
-  const imgWidth = metadata.width ?? box.x + box.width;
-  const imgHeight = metadata.height ?? box.y + box.height;
+  // Normalize EXIF rotation up front. face-api's box coordinates come from
+  // canvas's loadImage(), which auto-rotates per EXIF and reports the
+  // *displayed* (rotated) dimensions. sharp's metadata() always reports the
+  // raw pre-rotation size regardless of a queued .rotate() -- only the
+  // actual pixel output is rotated -- so the displayed size has to be
+  // derived by swapping width/height for the four 90°-rotated EXIF
+  // orientations (5-8). Getting this wrong extracts against the wrong
+  // frame and throws "bad extract area" for portrait photos.
+  const metadata = await sharp(imageBuffer).metadata();
+  const swapDimensions = (metadata.orientation ?? 1) >= 5;
+  const imgWidth =
+    (swapDimensions ? metadata.height : metadata.width) ?? box.x + box.width;
+  const imgHeight =
+    (swapDimensions ? metadata.width : metadata.height) ?? box.y + box.height;
 
   const padX = box.width * FACE_CROP_PADDING_RATIO;
   const padY = box.height * FACE_CROP_PADDING_RATIO;
@@ -91,6 +101,7 @@ export async function saveFaceCrop(
   const fullPath = path.join(MEDIA_DIR, filename);
 
   await sharp(imageBuffer)
+    .rotate()
     .extract({
       left,
       top,
