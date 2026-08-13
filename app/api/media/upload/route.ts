@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/db";
+import { detectFaces, saveFaceCrop } from "@/lib/face-recognition";
+import { assignToCluster, serializeEmbedding, suggestPerson } from "@/lib/face-matching";
 import {
   MAX_UPLOAD_BYTES,
   mediaKindForMimeType,
@@ -68,5 +70,55 @@ export async function POST(request: Request) {
     include: { tags: { include: { person: true } } },
   });
 
-  return NextResponse.json(media, { status: 201 });
+  let detectedFaces: Array<{
+    id: string;
+    thumbnailPath: string | null;
+    suggestion: { personId: string; personName: string; confidence: number } | null;
+  }> = [];
+
+  if (kind === "PHOTO") {
+    const faces = await detectFaces(buffer);
+
+    detectedFaces = await Promise.all(
+      faces.map(async (face) => {
+        const suggestion = await suggestPerson(face.embedding);
+        const clusterId = suggestion
+          ? null
+          : await assignToCluster(face.embedding);
+
+        const detectedFace = await prisma.detectedFace.create({
+          data: {
+            mediaId: media.id,
+            boxX: face.box.x,
+            boxY: face.box.y,
+            boxWidth: face.box.width,
+            boxHeight: face.box.height,
+            detectionScore: face.score,
+            embedding: serializeEmbedding(face.embedding),
+            clusterId,
+          },
+        });
+
+        const thumbnailPath = await saveFaceCrop(buffer, face.box, detectedFace.id);
+        await prisma.detectedFace.update({
+          where: { id: detectedFace.id },
+          data: { thumbnailPath },
+        });
+
+        return {
+          id: detectedFace.id,
+          thumbnailPath,
+          suggestion: suggestion
+            ? {
+                personId: suggestion.personId,
+                personName: suggestion.personName,
+                confidence: suggestion.confidence,
+              }
+            : null,
+        };
+      }),
+    );
+  }
+
+  return NextResponse.json({ ...media, detectedFaces }, { status: 201 });
 }

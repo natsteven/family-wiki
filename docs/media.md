@@ -53,3 +53,44 @@ Untagging/retagging after upload isn't implemented; `PATCH
 `MAX_UPLOAD_BYTES` reads `process.env.MAX_UPLOAD_BYTES`, falling back to
 `200 * 1024 * 1024`. Enforced in the upload route after reading `file.size`
 from the `FormData` entry, before the buffer is written to disk.
+
+## Face detection runs inline at upload time, for PHOTO kind only
+
+`app/api/media/upload/route.ts` calls `detectFaces()` (`lib/face-recognition.ts`)
+synchronously, right after `media.create()`, mirroring the existing
+synchronous thumbnail-generation precedent — no job queue exists in this
+codebase and one is disproportionate for a personal app's upload volume.
+This means uploads with faces take noticeably longer (roughly 1-5s extra per
+photo on CPU inference). If that becomes annoying, Next's `after()` is the
+natural lighter-weight next step before reaching for a real queue.
+
+Detection uses `@vladmandic/face-api` (an actively maintained TypeScript
+fork of the abandoned original `face-api.js`) running on
+`@tensorflow/tfjs-node` for native CPU inference, with `canvas` (node-canvas)
+polyfilling the `Image`/`Canvas`/`ImageData` APIs face-api.js expects from a
+browser DOM (`faceapi.env.monkeyPatch(...)` in `lib/face-recognition.ts`).
+Both are native modules requiring system libraries to compile — see the
+README setup step — and are marked `serverExternalPackages` in
+`next.config.ts` so Turbopack doesn't try to bundle them (they pull in
+`@mapbox/node-pre-gyp`, which references optional `aws-sdk`/`nock` deps that
+don't exist and aren't needed at runtime).
+
+Model weights (SSD MobileNet v1 detector, 68-point landmark model, 128-d
+face recognition/embedding model) are bundled with the `@vladmandic/face-api`
+npm package itself under `node_modules/@vladmandic/face-api/model/` — they
+were copied from there into `models/face-api/` and committed to the repo
+(~12MB total), rather than fetched from an external URL at setup time.
+
+For the matching/clustering algorithm, the `DetectedFace`/`FaceCluster`
+schema, and the age-gap limitation this design works around, see
+[data-model.md](./data-model.md).
+
+## Face crops are generated eagerly, like the main thumbnail
+
+Each detected face gets a small padded crop (`sharp().extract()` + resize to
+120x120 webp, `saveFaceCrop()` in `lib/face-recognition.ts`), generated once
+at detection time and stored as `DetectedFace.thumbnailPath`, served via
+`/api/faces/[id]/thumbnail` — same pattern as `Media.thumbnailPath` /
+`/api/media/[id]/thumbnail`. There's no client-side canvas/bounding-box
+rendering anywhere in the app; face review UI always shows a pre-cropped
+image, never a box drawn over the full photo.

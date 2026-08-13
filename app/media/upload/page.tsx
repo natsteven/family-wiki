@@ -1,8 +1,16 @@
 "use client";
 
 import { Suspense, useEffect, useState } from "react";
+import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { buttonClass, errorTextClass, inputClass, labelClass } from "@/lib/ui";
+import {
+  buttonClass,
+  errorTextClass,
+  inputClass,
+  labelClass,
+  secondaryButtonClass,
+} from "@/lib/ui";
+import { DetectedFaceSummary, FaceReviewCard } from "@/app/face-review-card";
 
 interface PersonSummary {
   id: string;
@@ -20,6 +28,9 @@ function UploadForm() {
   const [selectedPersonIds, setSelectedPersonIds] = useState<string[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [detectedFaces, setDetectedFaces] = useState<DetectedFaceSummary[] | null>(
+    null,
+  );
 
   useEffect(() => {
     fetch("/api/people")
@@ -70,8 +81,44 @@ function UploadForm() {
       return;
     }
 
+    const data = await res.json();
+    if (data.detectedFaces?.length > 0) {
+      setDetectedFaces(data.detectedFaces);
+      return;
+    }
+
     router.push("/gallery");
     router.refresh();
+  }
+
+  if (detectedFaces) {
+    return (
+      <main className="mx-auto w-full max-w-md px-4 py-10 sm:px-0">
+        <h1 className="text-2xl font-bold tracking-tight">
+          We spotted some faces
+        </h1>
+        <p className="mt-1 text-sm text-muted">
+          Confirm who&apos;s in the photo, or skip and review later.
+        </p>
+        <div className="mt-6 flex flex-col gap-3">
+          {detectedFaces.map((face) => (
+            <FaceReviewCard key={face.id} face={face} />
+          ))}
+        </div>
+        <div className="mt-6 flex gap-3">
+          <Link
+            href="/gallery"
+            onClick={() => router.refresh()}
+            className={buttonClass}
+          >
+            Done
+          </Link>
+          <Link href="/faces" className={secondaryButtonClass}>
+            Review unidentified faces later
+          </Link>
+        </div>
+      </main>
+    );
   }
 
   return (

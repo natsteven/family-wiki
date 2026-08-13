@@ -7,7 +7,18 @@ NextAuth (Credentials).
 
 ## Setup
 
-1. Install dependencies:
+1. Install system libraries needed to build `canvas` (used by the face
+   detection pipeline — see [docs/media.md](./docs/media.md)):
+
+   ```bash
+   # macOS
+   brew install pkg-config cairo pango libpng jpeg giflib librsvg
+   ```
+
+   On Debian/Ubuntu: `apt-get install pkg-config libcairo2-dev libpango1.0-dev
+   libpng-dev libjpeg-dev libgif-dev librsvg2-dev`.
+
+2. Install dependencies:
 
    ```bash
    npm install
@@ -53,6 +64,10 @@ NextAuth (Credentials).
 - Uploaded photos/videos: `data/media/`. Both are gitignored — back them up
   manually (e.g. copy the `data/` directory somewhere safe periodically).
 - Max upload size defaults to 200MB; override with `MAX_UPLOAD_BYTES` in `.env`.
+- Face detection model weights live in `models/face-api/` and are committed
+  to the repo (~12MB, no download step needed) — see
+  [docs/media.md](./docs/media.md) for details on the face recognition
+  pipeline.
 
 ## Exposing it on the internet with p2claw
 

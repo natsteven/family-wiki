@@ -29,6 +29,12 @@ enum RelationshipType {
   EX_SPOUSE_OF
 }
 
+enum FaceStatus {
+  PENDING
+  CONFIRMED
+  REJECTED
+}
+
 model User {
   id           String   @id @default(uuid())
   name         String
@@ -45,6 +51,7 @@ model User {
   albumsCreated   Album[]
   albumItemsAdded AlbumItem[]
   albumTagsGiven  AlbumTag[]
+  facesConfirmed  DetectedFace[]
 }
 
 model Page {
@@ -82,6 +89,8 @@ model Person {
   mediaTags        MediaTag[]
   pageTags         PageTag[]
   albumTags        AlbumTag[]
+  detectedFaces    DetectedFace[]
+  faceClusters     FaceCluster[]
 }
 
 model Relationship {
@@ -109,9 +118,10 @@ model Media {
   createdAt     DateTime  @default(now())
 
   tags          MediaTag[]
-  personPhotoOf Person?     @relation("PersonPhoto")
+  personPhotoOf Person?        @relation("PersonPhoto")
   albumItems    AlbumItem[]
-  albumCoverOf  Album?      @relation("AlbumCover")
+  albumCoverOf  Album?         @relation("AlbumCover")
+  detectedFaces DetectedFace[]
 }
 
 model MediaTag {
@@ -180,4 +190,47 @@ model AlbumTag {
   createdAt  DateTime @default(now())
 
   @@unique([albumId, personId])
+}
+
+model DetectedFace {
+  id      String @id @default(uuid())
+  mediaId String
+  media   Media  @relation(fields: [mediaId], references: [id], onDelete: Cascade)
+
+  boxX           Float
+  boxY           Float
+  boxWidth       Float
+  boxHeight      Float
+  detectionScore Float
+  thumbnailPath  String?
+
+  // 128-d face embedding, JSON-encoded number[]. SQLite has no vector type;
+  // JSON is fine at family-archive scale (brute-force comparison, no vector DB).
+  embedding String
+
+  personId      String?
+  person        Person?   @relation(fields: [personId], references: [id], onDelete: SetNull)
+  confirmedById String?
+  confirmedBy   User?     @relation(fields: [confirmedById], references: [id])
+  confirmedAt   DateTime?
+
+  clusterId String?
+  cluster   FaceCluster? @relation(fields: [clusterId], references: [id], onDelete: SetNull)
+
+  status    FaceStatus @default(PENDING)
+  createdAt DateTime   @default(now())
+
+  @@index([mediaId])
+  @@index([personId])
+  @@index([clusterId])
+}
+
+model FaceCluster {
+  id        String   @id @default(uuid())
+  centroid  String
+  personId  String?
+  person    Person?  @relation(fields: [personId], references: [id], onDelete: SetNull)
+  createdAt DateTime @default(now())
+
+  faces DetectedFace[]
 }

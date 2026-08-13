@@ -92,6 +92,55 @@ deliberately separate, mirroring the Media/PersonPhoto split above:
   auto-sets it to the first photo ever added to an empty album; `DELETE`
   reassigns it to the new first item if the cover photo is removed.
 
+## Face detection: DetectedFace and FaceCluster
+
+`DetectedFace` records one face found in a `PHOTO` Media item (bounding box,
+detection confidence, a 128-d embedding stored as a JSON-encoded
+`number[]` — SQLite has no vector type, and JSON is fine at family-archive
+scale since matching is brute-force, not backed by a vector DB). Its
+`status` (`PENDING`/`CONFIRMED`/`REJECTED`) tracks review state independent
+of `personId` — a face can be `PENDING` with no person yet (freshly
+detected), `PENDING` while grouped into a `FaceCluster`, `CONFIRMED` once a
+user assigns it to a Person, or `REJECTED` as a kept tombstone for a false
+positive (kept, not deleted, so the detector doesn't get asked about it
+again — detection runs once per photo at upload time and is never re-run).
+
+`FaceCluster` groups `DetectedFace` rows the matching algorithm believes are
+the same *unidentified* person (nearest-centroid assignment at detection
+time, persisted rather than recomputed on read — recomputing on every page
+load would make cluster membership visibly shift mid-review, which is
+confusing). A cluster is "promoted" by setting its `personId`, either to an
+existing Person or a newly created one, which bulk-confirms every member
+face and bulk-creates the corresponding `MediaTag`s in one transaction (see
+`PATCH /api/face-clusters/[id]`).
+
+**Why nearest-neighbor, not a per-person centroid, for suggestions:**
+`suggestPerson()` (`lib/face-matching.ts`) compares a new face against every
+individually confirmed face example for each Person, not an averaged
+embedding. Averaging a Person's baby and adult photos would produce a
+meaningless blended vector that matches nothing well — face embeddings
+don't reliably bridge large age gaps, and that's treated as an accepted
+limitation, not a bug to solve. Nearest-neighbor lets a new adult photo
+match if *any* confirmed adult-era example is close enough, and simply
+yields no suggestion otherwise — failing safe to "unidentified" rather than
+a confident wrong guess.
+
+**Why `SetNull`, not `Cascade`, on `personId`/`clusterId`:** deleting a
+Person or dissolving a cluster shouldn't destroy the underlying detection
+data (bounding box + embedding, still tied to a Media item that still
+exists) — it should just unlink the face back to reviewable/`PENDING`. Only
+`mediaId` cascades (deleting the photo deletes its face detections),
+mirroring `MediaTag`'s cascade-on-Media behavior exactly.
+
+**Known gap:** `refreshClusterCentroid()` (`lib/face-matching.ts`) auto-deletes
+a `FaceCluster` once its last member is explicitly removed via the
+split/reject API paths, but a `Media` deletion cascades its `DetectedFace`
+rows directly at the DB level and does not currently call this cleanup — a
+cluster whose only members belonged to a since-deleted photo can be left as
+an empty orphan row. Harmless (it just won't show up in `/faces`, since that
+page only renders clusters with `PENDING` members), but worth a follow-up
+if a `DELETE /api/media/[id]` endpoint is ever added.
+
 ## IDs and slugs
 
 Every model uses a `uuid()` primary key. `Page` and `Person` additionally
