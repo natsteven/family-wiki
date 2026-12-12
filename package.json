@@ -17,14 +17,14 @@
     "@vladmandic/face-api": "^1.7.15",
     "bcryptjs": "^3.0.3",
     "canvas": "^3.2.3",
-    "next": "16.2.12",
+    "next": "16.5.1",
     "next-auth": "^5.0.0-beta.32",
     "prisma": "^7.9.1",
     "react": "19.2.4",
     "react-dom": "19.2.4",
     "react-markdown": "^10.1.0",
     "remark-gfm": "^4.0.1",
-    "sharp": "^0.35.3",
+    "sharp": "^0.35.6",
     "yet-another-react-lightbox": "^3.32.2"
   },
   "devDependencies": {
@@ -35,7 +35,7 @@
     "@types/react-dom": "^19",
     "dotenv": "^17.4.2",
     "eslint": "^9",
-    "eslint-config-next": "16.2.12",
+    "eslint-config-next": "16.5.1",
     "tailwindcss": "^4.3.3",
     "tsx": "^4.23.5",
     "typescript": "^5"
