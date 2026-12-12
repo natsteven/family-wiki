@@ -64,7 +64,7 @@ NextAuth (Credentials).
 - Database: SQLite file at `data/db.sqlite`.
 - Uploaded photos/videos: `data/media/`. Both are gitignored — back them up
   manually (e.g. copy the `data/` directory somewhere safe periodically).
-- Max upload size defaults to 200MB; override with `MAX_UPLOAD_BYTES` in `.env`.
+- Max upload size defaults to 95 MB (under Cloudflare's 100 MB limit); override with `MAX_UPLOAD_BYTES` in `.env`.
 - Face detection model weights live in `models/face-api/` and are committed
   to the repo (~12MB, no download step needed) — see
   [docs/media.md](./docs/media.md) for details on the face recognition

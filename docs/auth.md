@@ -10,8 +10,10 @@ removing it reintroduces the `UntrustedHost` crash fixed in a past commit.
 
 ## Login is required everywhere
 
-`proxy.ts` runs on every request except `/_next/static/*` and
-`/favicon.ico`. Only `/login` and `/api/auth/*` are public. Logged-out
+`proxy.ts` runs on every request except `/_next/static/*`,
+`/favicon.ico` and `/api/media/upload` (excluded so large uploads aren't cut
+off at 10 MB; see [media.md](./media.md); that route checks the session
+itself). Only `/login` and `/api/auth/*` are public. Logged-out
 requests to pages redirect to `/login?callbackUrl=<path>`; logged-out
 requests to `/api/*` get a 401 JSON response. `/_next/image` is
 deliberately left behind the login too.

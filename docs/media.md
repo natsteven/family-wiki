@@ -10,19 +10,32 @@ used for reads. There's no S3/cloud storage abstraction — if that's ever
 needed, `saveMediaFile`/`mediaFilePath` in `lib/storage.ts` are the only
 two functions that would need to change.
 
-## Kind is derived from MIME type, not user choice
+## Type comes from the file's contents, not the browser
 
-`mediaKindForMimeType()` maps a fixed allowlist of MIME types to
-`PHOTO`/`VIDEO`/`PDF`/`AUDIO`/`DOCUMENT` (see the `PHOTO_MIME_TYPES` /
-`VIDEO_MIME_TYPES` / `PDF_MIME_TYPES` / `AUDIO_MIME_TYPES` /
-`DOCUMENT_MIME_TYPES` sets in `lib/storage.ts`). Anything not in those sets
-is rejected at upload (`app/api/media/upload/route.ts` returns 400 for
-"Unsupported file type"). Adding support for a new format means adding it
-to the relevant set *and* to `extensionForMimeType`'s map — missing the
-extension map just means the stored file gets a generic `.bin` extension,
-which won't break anything but will look wrong on disk. `AUDIO` currently
-only covers `audio/mpeg` (mp3); `DOCUMENT` only covers `.docx`
-(`application/vnd.openxmlformats-officedocument.wordprocessingml.document`).
+The upload route ignores the browser-supplied `file.type` for storage.
+`detectMimeType()` in `lib/storage.ts` sniffs the bytes with `file-type`
+and the result must map to a kind in `mediaKindForMimeType()` (the
+`PHOTO_MIME_TYPES` / `VIDEO_MIME_TYPES` / `PDF_MIME_TYPES` /
+`AUDIO_MIME_TYPES` / `DOCUMENT_MIME_TYPES` sets); otherwise the upload is
+rejected with 400. The detected type is what gets stored in
+`Media.mimeType`, picks the on-disk extension, and is served as
+`Content-Type`. HTML, SVG, plain text and anything unrecognised are
+refused even if the browser calls them an image.
+
+Allowed: JPEG, PNG, WebP, GIF; MP4, MOV, WebM; MP3 (`audio/mpeg`) and
+M4A (`audio/mp4`); PDF; `.docx`. M4A is the same MP4 container as video:
+`file-type` reports `audio/x-m4a` for M4A-branded files (iPhone Voice
+Memos), and `video/mp4` for audio-only files from some recorders, which are
+stored as `audio/mp4` when the browser says `audio/*` or the name ends in
+`.m4a`.
+
+Adding a format means adding it to the relevant set *and* to
+`extensionForMimeType`'s map, and checking what `file-type` reports for a
+real sample.
+
+Every response also carries `X-Content-Type-Options: nosniff` (set in
+`next.config.ts`), so browsers won't reinterpret a served file as another
+type.
 
 Formats with no sharp/libvips decoder in this environment (HEIC, CR2 raw,
 BMP) aren't in the upload allowlist at all — the bulk importer
@@ -48,11 +61,19 @@ kinds. If richer previews are ever needed, that's new work, not a bug.
 Untagging/retagging after upload isn't implemented; `PATCH
 /api/media/[id]` only updates `title`.
 
-## Max upload size is configurable, defaults to 200MB
+## Max upload size is configurable, defaults to 95 MB
 
 `MAX_UPLOAD_BYTES` reads `process.env.MAX_UPLOAD_BYTES`, falling back to
-`200 * 1024 * 1024`. Enforced in the upload route after reading `file.size`
-from the `FormData` entry, before the buffer is written to disk.
+95 MB, just under Cloudflare's 100 MB request-body limit on the free plan.
+The upload route rejects with 413 from the `Content-Length` header before
+reading the body (with 1 MB of slack for multipart overhead), and again
+from `file.size`.
+
+`/api/media/upload` is excluded from the `proxy.ts` matcher: when the
+proxy runs, Next.js buffers request bodies and only keeps the first 10 MB
+(`proxyClientMaxBodySize`), which broke larger uploads with "Failed to
+parse body as FormData". The route's own session check, done before the
+body is read, is the only gate for that endpoint.
 
 ## Face detection runs inline at upload time, for PHOTO kind only
 

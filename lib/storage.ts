@@ -2,10 +2,12 @@ import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { randomUUID } from "node:crypto";
 import sharp from "sharp";
+import { fileTypeFromBuffer } from "file-type";
 
 export const MEDIA_DIR = path.join(process.cwd(), "data", "media");
+// Cloudflare's free plan rejects request bodies over 100 MB, so stay under it.
 export const MAX_UPLOAD_BYTES = Number(
-  process.env.MAX_UPLOAD_BYTES ?? 200 * 1024 * 1024,
+  process.env.MAX_UPLOAD_BYTES ?? 95 * 1024 * 1024,
 );
 
 const PHOTO_MIME_TYPES = new Set([
@@ -20,7 +22,7 @@ const VIDEO_MIME_TYPES = new Set([
   "video/webm",
 ]);
 const PDF_MIME_TYPES = new Set(["application/pdf"]);
-const AUDIO_MIME_TYPES = new Set(["audio/mpeg"]);
+const AUDIO_MIME_TYPES = new Set(["audio/mpeg", "audio/mp4"]);
 const DOCUMENT_MIME_TYPES = new Set([
   "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
 ]);
@@ -36,6 +38,34 @@ export function mediaKindForMimeType(
   return null;
 }
 
+/**
+ * Work out what an uploaded file really is from its contents, ignoring the
+ * type the browser claimed. Returns the MIME type to store and serve, or
+ * null if it isn't an allowed kind.
+ */
+export async function detectMimeType(
+  buffer: Buffer,
+  declaredType: string,
+  filename: string,
+): Promise<string | null> {
+  const detected = await fileTypeFromBuffer(buffer);
+  if (!detected) return null;
+
+  let mime = detected.mime as string;
+  // Same MP4 container: file-type reports "audio/x-m4a" for M4A-branded
+  // files (iPhone Voice Memos) and "video/mp4" for audio-only files from
+  // some other recorders. Store both as audio/mp4 when it's clearly audio.
+  if (mime === "audio/x-m4a") mime = "audio/mp4";
+  if (
+    mime === "video/mp4" &&
+    (declaredType.startsWith("audio/") || filename.toLowerCase().endsWith(".m4a"))
+  ) {
+    mime = "audio/mp4";
+  }
+
+  return mediaKindForMimeType(mime) ? mime : null;
+}
+
 function extensionForMimeType(mimeType: string): string {
   const map: Record<string, string> = {
     "image/jpeg": "jpg",
@@ -47,6 +77,7 @@ function extensionForMimeType(mimeType: string): string {
     "video/webm": "webm",
     "application/pdf": "pdf",
     "audio/mpeg": "mp3",
+    "audio/mp4": "m4a",
     "application/vnd.openxmlformats-officedocument.wordprocessingml.document":
       "docx",
   };

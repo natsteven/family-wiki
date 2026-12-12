@@ -5,14 +5,28 @@ import { detectFaces, saveFaceCrop } from "@/lib/face-recognition";
 import { assignToCluster, serializeEmbedding, suggestPerson } from "@/lib/face-matching";
 import {
   MAX_UPLOAD_BYTES,
+  detectMimeType,
   mediaKindForMimeType,
   saveMediaFile,
 } from "@/lib/storage";
 
+// Not covered by proxy.ts (it would buffer and cut off bodies over 10 MB),
+// so the session check here is the only gate: keep it before reading the
+// body.
 export async function POST(request: Request) {
   const session = await auth();
   if (!session?.user?.id) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
+  // Refuse oversized uploads before reading them into memory. The allowance
+  // covers the multipart boundaries and other form fields.
+  const contentLength = Number(request.headers.get("content-length") ?? 0);
+  if (contentLength > MAX_UPLOAD_BYTES + 1024 * 1024) {
+    return NextResponse.json(
+      { error: `File exceeds maximum size of ${MAX_UPLOAD_BYTES} bytes` },
+      { status: 413 },
+    );
   }
 
   const formData = await request.formData();
@@ -30,23 +44,28 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "No file provided" }, { status: 400 });
   }
 
-  const kind = mediaKindForMimeType(file.type);
-  if (!kind) {
-    return NextResponse.json(
-      { error: `Unsupported file type: ${file.type}` },
-      { status: 400 },
-    );
-  }
-
   if (file.size > MAX_UPLOAD_BYTES) {
     return NextResponse.json(
       { error: `File exceeds maximum size of ${MAX_UPLOAD_BYTES} bytes` },
+      { status: 413 },
+    );
+  }
+
+  // Trust the file's contents, not the type the browser sent.
+  const buffer = Buffer.from(await file.arrayBuffer());
+  const mimeType = await detectMimeType(buffer, file.type, file.name);
+  const kind = mimeType ? mediaKindForMimeType(mimeType) : null;
+  if (!mimeType || !kind) {
+    return NextResponse.json(
+      {
+        error:
+          "Unsupported file type. Upload a photo (JPEG, PNG, WebP, GIF), video (MP4, MOV, WebM), audio (MP3, M4A), PDF or Word document.",
+      },
       { status: 400 },
     );
   }
 
-  const buffer = Buffer.from(await file.arrayBuffer());
-  const { storedPath, thumbnailPath } = await saveMediaFile(buffer, file.type);
+  const { storedPath, thumbnailPath } = await saveMediaFile(buffer, mimeType);
 
   const uniquePersonIds = [...new Set(personIds)];
 
@@ -56,7 +75,7 @@ export async function POST(request: Request) {
       title,
       storedPath,
       thumbnailPath,
-      mimeType: file.type,
+      mimeType,
       sizeBytes: file.size,
       kind,
       uploaderId: session.user.id,

@@ -32,7 +32,10 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  // Run on everything except build assets and the favicon. /_next/image is
-  // deliberately included so the image optimizer isn't reachable logged out.
-  matcher: ["/((?!_next/static|favicon\\.ico).*)"],
+  // Run on everything except build assets, the favicon, and the upload
+  // endpoint. /_next/image is deliberately included so the image optimizer
+  // isn't reachable logged out. The upload route is excluded because the
+  // proxy buffers request bodies and cuts them off at 10 MB; that route
+  // checks the session itself before reading the body.
+  matcher: ["/((?!_next/static|favicon\\.ico|api/media/upload$).*)"],
 };

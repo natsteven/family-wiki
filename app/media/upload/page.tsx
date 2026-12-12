@@ -124,7 +124,7 @@ function UploadForm() {
   return (
     <main className="mx-auto w-full max-w-md px-4 py-10 sm:px-0">
       <h1 className="text-2xl font-bold tracking-tight">
-        Upload photo, video, or PDF
+        Upload photo, video, audio, or document
       </h1>
       {prefillPerson && (
         <p className="mt-1 text-sm text-muted">
@@ -134,7 +134,7 @@ function UploadForm() {
       <form onSubmit={handleSubmit} className="mt-6 flex flex-col gap-4">
         <input
           type="file"
-          accept="image/*,video/*,application/pdf"
+          accept="image/*,video/*,audio/*,.m4a,.mp3,application/pdf,.docx"
           onChange={(e) => setFile(e.target.files?.[0] ?? null)}
           className="text-sm file:mr-3 file:rounded-md file:border-0 file:bg-accent file:px-3 file:py-2 file:text-sm file:font-medium file:text-accent-foreground"
         />
