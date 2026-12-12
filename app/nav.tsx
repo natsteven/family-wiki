@@ -32,7 +32,14 @@ export function Nav() {
       <div className="ml-auto flex items-center gap-3 text-sm">
         {session?.user ? (
           <>
-            <span className="text-muted">{session.user.name}</span>
+            {session.user.role === "ADMIN" && (
+              <Link href="/admin/accounts" className="text-muted transition-colors hover:text-foreground">
+                Accounts
+              </Link>
+            )}
+            <Link href="/account" className="text-muted transition-colors hover:text-foreground">
+              {session.user.name}
+            </Link>
             <button
               onClick={() => signOut({ callbackUrl: "/" })}
               className="rounded-md border border-border px-3 py-1 text-sm transition-colors hover:bg-card"

@@ -36,12 +36,20 @@ enum FaceStatus {
 }
 
 model User {
-  id           String   @id @default(uuid())
-  name         String
-  email        String   @unique
-  passwordHash String
-  role         Role     @default(MEMBER)
-  createdAt    DateTime @default(now())
+  id             String   @id @default(uuid())
+  name           String
+  email          String   @unique
+  // Null until the account is claimed through an invite link; a null hash
+  // can't sign in.
+  passwordHash   String?
+  role           Role     @default(MEMBER)
+  // Bumped on password change/reset; JWTs carrying an older value are
+  // rejected in lib/auth.ts, which signs out other devices.
+  sessionVersion Int      @default(0)
+  createdAt      DateTime @default(now())
+
+  authTokens        AuthToken[] @relation("AuthTokenUser")
+  authTokensCreated AuthToken[] @relation("AuthTokenCreator")
 
   person          Person?
   pages           Page[]
@@ -233,4 +241,26 @@ model FaceCluster {
   createdAt DateTime @default(now())
 
   faces DetectedFace[]
+}
+
+enum AuthTokenKind {
+  INVITE
+  RESET
+}
+
+// Single-use invite/reset links made by an admin. Only the SHA-256 of the
+// token is stored; the raw token exists only in the link.
+model AuthToken {
+  id          String        @id @default(uuid())
+  tokenHash   String        @unique
+  kind        AuthTokenKind
+  userId      String
+  user        User          @relation("AuthTokenUser", fields: [userId], references: [id], onDelete: Cascade)
+  createdById String?
+  createdBy   User?         @relation("AuthTokenCreator", fields: [createdById], references: [id], onDelete: SetNull)
+  expiresAt   DateTime
+  usedAt      DateTime?
+  createdAt   DateTime      @default(now())
+
+  @@index([userId])
 }

@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { PersonForm } from "../../person-form";
 
@@ -6,6 +7,7 @@ export default async function EditPersonPage(
   props: PageProps<"/people/[slug]/edit">,
 ) {
   const { slug } = await props.params;
+  const session = await auth();
 
   const person = await prisma.person.findUnique({
     where: { slug },
@@ -66,6 +68,7 @@ export default async function EditPersonPage(
           initialBodyMarkdown={person.page.bodyMarkdown}
           otherPeople={otherPeople}
           existingRelations={existingRelations}
+          canDelete={session?.user?.role === "ADMIN"}
         />
       </div>
     </main>

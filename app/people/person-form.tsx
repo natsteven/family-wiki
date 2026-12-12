@@ -34,6 +34,8 @@ interface PersonFormProps {
   initialBodyMarkdown?: string;
   otherPeople?: PersonSummary[];
   existingRelations?: ExistingRelation[];
+  /** Only admins can delete people; the API enforces this too. */
+  canDelete?: boolean;
 }
 
 export function PersonForm({
@@ -46,6 +48,7 @@ export function PersonForm({
   initialBodyMarkdown = "",
   otherPeople = [],
   existingRelations = [],
+  canDelete = false,
 }: PersonFormProps) {
   const router = useRouter();
   const [name, setName] = useState(initialName);
@@ -291,7 +294,7 @@ export function PersonForm({
         </form>
       )}
 
-      {mode === "edit" && (
+      {mode === "edit" && canDelete && (
         <div className="border-t border-border pt-6">
           <button
             type="button"

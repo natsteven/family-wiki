@@ -1,16 +1,14 @@
 import "dotenv/config";
 import { PrismaClient } from "../app/generated/prisma/client";
 import { PrismaBetterSqlite3 } from "@prisma/adapter-better-sqlite3";
-import bcrypt from "bcryptjs";
 
-// One-off bulk provisioning: creates a User account for every Person that
-// doesn't already have one, linked via Person.userId. All accounts share
-// one temporary password (passed as an argument, never hardcoded) since
-// imported people have no real email on file yet -- each gets a
-// placeholder email derived from their Person id, to be replaced with a
-// real address before sending login details.
+// Bulk provisioning: creates a User account for every Person that doesn't
+// already have one, linked via Person.userId. Accounts are created with no
+// password and a placeholder email derived from the Person id, so they can't
+// sign in until an admin makes an invite link for them on /admin/accounts
+// and the person sets their own email and password.
 //
-// Usage: npx tsx scripts/create-person-accounts.ts <temporary-password>
+// Usage: npx tsx scripts/create-person-accounts.ts
 
 const adapter = new PrismaBetterSqlite3({
   url: process.env.DATABASE_URL ?? "file:./data/db.sqlite",
@@ -18,13 +16,6 @@ const adapter = new PrismaBetterSqlite3({
 const prisma = new PrismaClient({ adapter });
 
 async function main() {
-  const tempPassword = process.argv[2];
-  if (!tempPassword) {
-    throw new Error(
-      "Usage: npx tsx scripts/create-person-accounts.ts <temporary-password>",
-    );
-  }
-
   const unclaimed = await prisma.person.findMany({
     where: { userId: null },
     orderBy: { name: "asc" },
@@ -35,9 +26,6 @@ async function main() {
     return;
   }
 
-  const passwordHash = await bcrypt.hash(tempPassword, 12);
-
-  console.log(`Temporary password for all new accounts: ${tempPassword}\n`);
   console.log(`Creating ${unclaimed.length} account(s)...\n`);
 
   const created: { name: string; email: string }[] = [];
@@ -47,7 +35,7 @@ async function main() {
 
     await prisma.$transaction(async (tx) => {
       const user = await tx.user.create({
-        data: { name: person.name, email, passwordHash, role: "MEMBER" },
+        data: { name: person.name, email, passwordHash: null, role: "MEMBER" },
       });
       await tx.person.update({
         where: { id: person.id },
@@ -61,7 +49,7 @@ async function main() {
 
   console.log(`\nDone. Created ${created.length} account(s).`);
   console.log(
-    "Edit each User's email in the database before sending real invites.",
+    "Make invite links for them on /admin/accounts.",
   );
 }
 

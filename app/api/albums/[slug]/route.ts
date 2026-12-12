@@ -76,6 +76,12 @@ export async function DELETE(
   if (!session?.user?.id) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
+  if (session.user.role !== "ADMIN") {
+    return NextResponse.json(
+      { error: "Only an admin can delete this." },
+      { status: 403 },
+    );
+  }
 
   const { slug } = await ctx.params;
   const existing = await prisma.album.findUnique({ where: { slug } });

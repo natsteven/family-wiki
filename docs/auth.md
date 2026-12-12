@@ -24,36 +24,67 @@ it to `isPublic()` in `proxy.ts`.
 `app/login/page.tsx` only follows a `callbackUrl` that is a same-site path
 (starts with `/`, not `//` or `/\`); anything else falls back to `/`.
 
-## Role exists on the session but nothing checks it yet
+## Sessions are re-checked against the database
 
-`User.role` (`MEMBER` | `ADMIN`) is threaded through the `jwt` and `session`
-callbacks in `lib/auth.ts`, so `session.user.role` is available everywhere.
-**No route or page currently branches on it.** Every API handler's
-authorization check is just "is there a session at all":
+The `jwt` callback in `lib/auth.ts` looks the user up on every request (the
+proxy calls `auth()` for every route). The session is dropped (the callback
+returns `null`, which clears the cookie) if the user is gone, has no
+password, or their `User.sessionVersion` no longer matches the `sv` stored
+in the token. `role`, `name` and `email` on the session are refreshed from
+the database, so a role change takes effect on the next request.
 
-```ts
-const session = await auth();
-if (!session?.user?.id) return 401;
-```
+Password change and reset increment `sessionVersion`, which signs out
+every device for that account, including the one that made the change.
 
-Any logged-in user — MEMBER or ADMIN — can create/edit/delete any Person,
-Page, Relationship, or Media, including ones they don't own. If you're
-adding a feature that should be admin-only or owner-only, that check does
-not exist anywhere yet and needs to be added from scratch; don't assume an
-existing pattern to copy.
+## Login rate limiting
 
-## Person ↔ User linking
+`authorize` counts failed logins in memory (`lib/rate-limit.ts`): 5 per
+email and 20 per IP in a 15-minute window, after which logins for that key
+fail without checking the password. The IP comes from `CF-Connecting-IP`
+(Cloudflare Tunnel), then `X-Forwarded-For`. Counts live in the single
+`next start` process and reset on restart. Emails are lowercased on login,
+invite and storage.
 
-A `User` may optionally be linked to a `Person` (`Person.userId`, see
-[data-model.md](./data-model.md)). This is how a family member's login maps
-to "their" page, but currently nothing in the app restricts editing to only
-your own linked Person — see above, there's no ownership check yet.
+## Roles: admin-only actions
 
-Accounts are provisioned in bulk via `scripts/create-person-accounts.ts`,
-which creates one User per unclaimed Person with a shared temporary
-password and a placeholder `person-<id8>@placeholder.local` email (real
-emails aren't on file for imported genealogy data). There's no self-service
-signup route — accounts are only created by this script or manually.
+`User.role` is `MEMBER` or `ADMIN`. Admin-only, checked on the server:
+
+- Deleting a Person, Page, or Album (`DELETE` on `/api/people/[id]`,
+  `/api/pages/[slug]`, `/api/albums/[slug]`) returns 403 for members. The
+  person form hides its delete button for members too.
+- `/admin/accounts` and `POST /api/admin/users/[id]/link` (use
+  `getAdminSession()` from `lib/auth.ts`).
+
+Everything else is still open to any signed-in member: creating and editing
+any content, tagging, removing items from albums, deleting relationships
+(the edit flow deletes and recreates them) and splitting face clusters.
+There is still no ownership check ("only edit your own Person").
+
+## Accounts, invites and password reset
+
+There is no self-service signup. Accounts are created by
+`scripts/create-person-accounts.ts` (one per unclaimed Person, linked via
+`Person.userId`) with `passwordHash = null` and a placeholder
+`person-<id8>@placeholder.local` email. A null hash can't sign in. The
+`20261212200000_invites_and_session_version` migration cleared the old
+shared temporary password from all placeholder accounts.
+
+An admin makes a single-use link on `/admin/accounts` and sends it
+themselves (there's no mail server):
+
+- **Invite** (unclaimed account, lasts 14 days): `/claim/<token>` asks for
+  an email and password, then signs the person in.
+- **Reset** (claimed account, lasts 2 days): same page, password only.
+
+Only the SHA-256 of the token is stored (`AuthToken.tokenHash`). Making a
+new link marks any earlier unused link for that user as used. Redeeming
+claims the token atomically, so a link works once. `/claim/*` and
+`POST /api/account/redeem` are public in `proxy.ts`; the redeem endpoint is
+limited to 10 attempts per IP per 15 minutes.
+
+Signed-in users change their own password on `/account` (current password
+required, 5 attempts per 15 minutes). Passwords must be at least 10
+characters (`MIN_PASSWORD_LENGTH` in `lib/account-tokens.ts`).
 
 ## Reverse proxy origin handling
 

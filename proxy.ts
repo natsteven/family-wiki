@@ -2,11 +2,17 @@ import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { auth } from "@/lib/auth";
 
-// Everything requires a signed-in user except the login page and NextAuth's
-// own endpoints. Route handlers also check the session themselves, so a
+// Everything requires a signed-in user except the login page, NextAuth's own
+// endpoints, and invite/reset links (the token in the link is the
+// credential). Route handlers also check the session themselves, so a
 // matcher mistake here doesn't expose data on its own.
 function isPublic(pathname: string) {
-  return pathname === "/login" || pathname.startsWith("/api/auth/");
+  return (
+    pathname === "/login" ||
+    pathname.startsWith("/api/auth/") ||
+    pathname.startsWith("/claim/") ||
+    pathname === "/api/account/redeem"
+  );
 }
 
 export async function proxy(request: NextRequest) {

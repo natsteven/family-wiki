@@ -2,6 +2,19 @@ import NextAuth from "next-auth";
 import Credentials from "next-auth/providers/credentials";
 import bcrypt from "bcryptjs";
 import { prisma } from "@/lib/db";
+import { clear, clientIp, hit, isLimited } from "@/lib/rate-limit";
+
+const LOGIN_WINDOW_MS = 15 * 60 * 1000;
+const MAX_FAILURES_PER_EMAIL = 5;
+const MAX_FAILURES_PER_IP = 20;
+
+// Compared against when the account doesn't exist or isn't claimed, so a
+// failed login takes about as long either way.
+let dummyHash: Promise<string> | null = null;
+function getDummyHash() {
+  dummyHash ??= bcrypt.hash("not-a-real-password", 12);
+  return dummyHash;
+}
 
 export const { handlers, auth, signIn, signOut } = NextAuth({
   session: { strategy: "jwt" },
@@ -13,24 +26,41 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         email: { label: "Email", type: "email" },
         password: { label: "Password", type: "password" },
       },
-      authorize: async (credentials) => {
-        const email = credentials?.email;
+      authorize: async (credentials, request) => {
+        const rawEmail = credentials?.email;
         const password = credentials?.password;
-        if (typeof email !== "string" || typeof password !== "string") {
+        if (typeof rawEmail !== "string" || typeof password !== "string") {
+          return null;
+        }
+        const email = rawEmail.trim().toLowerCase();
+
+        const ipKey = `login:ip:${clientIp(request.headers)}`;
+        const emailKey = `login:email:${email}`;
+        if (
+          isLimited(ipKey, MAX_FAILURES_PER_IP) ||
+          isLimited(emailKey, MAX_FAILURES_PER_EMAIL)
+        ) {
           return null;
         }
 
         const user = await prisma.user.findUnique({ where: { email } });
-        if (!user) return null;
+        const valid = await bcrypt.compare(
+          password,
+          user?.passwordHash ?? (await getDummyHash()),
+        );
+        if (!user || !user.passwordHash || !valid) {
+          hit(ipKey, LOGIN_WINDOW_MS);
+          hit(emailKey, LOGIN_WINDOW_MS);
+          return null;
+        }
 
-        const valid = await bcrypt.compare(password, user.passwordHash);
-        if (!valid) return null;
-
+        clear(emailKey);
         return {
           id: user.id,
           name: user.name,
           email: user.email,
           role: user.role,
+          sessionVersion: user.sessionVersion,
         };
       },
     }),
@@ -38,8 +68,26 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
   callbacks: {
     jwt: async ({ token, user }) => {
       if (user) {
-        token.role = (user as { role?: string }).role;
+        const u = user as { role?: string; sessionVersion?: number };
+        token.role = u.role;
+        token.sv = u.sessionVersion;
+        return token;
       }
+
+      // Re-check the account on every request so a password change/reset,
+      // role change or deleted account takes effect immediately. Returning
+      // null clears the session cookie.
+      if (!token.sub) return null;
+      const current = await prisma.user.findUnique({
+        where: { id: token.sub },
+        select: { name: true, email: true, role: true, sessionVersion: true, passwordHash: true },
+      });
+      if (!current || !current.passwordHash || current.sessionVersion !== token.sv) {
+        return null;
+      }
+      token.role = current.role;
+      token.name = current.name;
+      token.email = current.email;
       return token;
     },
     session: async ({ session, token }) => {
@@ -51,3 +99,10 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
     },
   },
 });
+
+/** The signed-in user if they're an admin, otherwise null. */
+export async function getAdminSession() {
+  const session = await auth();
+  if (!session?.user?.id || session.user.role !== "ADMIN") return null;
+  return session;
+}

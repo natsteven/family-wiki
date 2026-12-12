@@ -25,8 +25,12 @@ User account (so a family member can log in and edit their own page), but
 most Person records won't have one, especially freshly-imported genealogy
 data. `scripts/create-person-accounts.ts` is the bulk-provisioning path: it
 finds every `userId: null` Person and creates a placeholder-email User for
-it. See [auth.md](./auth.md) for how this ties into permissions (spoiler:
-it currently doesn't gate anything).
+it, with no password until it's claimed through an invite link. See
+[auth.md](./auth.md) for invites, resets and roles.
+
+`AuthToken` holds single-use invite/reset links (hashed) for a User;
+`User.sessionVersion` is bumped on password change/reset to sign out other
+sessions.
 
 ## Relationships are directed pairs, not a tree
 

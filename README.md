@@ -32,8 +32,8 @@ NextAuth (Credentials).
 
    - `AUTH_SECRET` — generate one with `npx auth secret`.
    - `SEED_ADMIN_EMAIL` / `SEED_ADMIN_PASSWORD` / `SEED_ADMIN_NAME` — used once
-     by the seed script to create the first admin account. Change the password
-     after first login isn't implemented yet, so pick something real.
+     by the seed script to create the first admin account. You can change the
+     password later on `/account`.
 
 3. Create the database and run migrations:
 
@@ -54,9 +54,10 @@ NextAuth (Credentials).
    ```
 
    Open [http://localhost:3000](http://localhost:3000) and sign in with the
-   seeded admin account. There's no public self-registration — add more family
-   accounts directly in the database (via `npx prisma studio`) or extend the
-   seed script, since this is meant to stay a small, closed family group.
+   seeded admin account. There's no public self-registration: run
+   `npx tsx scripts/create-person-accounts.ts` to create an account for each
+   Person, then make invite links for them on `/admin/accounts` (see
+   `docs/auth.md`).
 
 ## Data & storage
 
