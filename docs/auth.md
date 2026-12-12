@@ -54,11 +54,12 @@ invite and storage.
 - Deleting a Person, Page, or Album (`DELETE` on `/api/people/[id]`,
   `/api/pages/[slug]`, `/api/albums/[slug]`) returns 403 for members. The
   person form hides its delete button for members too.
-- `/admin/accounts` and `POST /api/admin/users/[id]/link` (use
-  `getAdminSession()` from `lib/auth.ts`).
+- Everything under `/admin/*` and `/api/admin/*`: accounts and invite
+  links, feedback, the change log and undo, settings (use
+  `getAdminSession()` from `lib/auth.ts`; see [onboarding.md](./onboarding.md)).
 
 Everything else is still open to any signed-in member: creating and editing
-any content, tagging, removing items from albums, deleting relationships
+any content (person edits are logged and can be undone by an admin), tagging, removing items from albums, deleting relationships
 (the edit flow deletes and recreates them) and splitting face clusters.
 There is still no ownership check ("only edit your own Person").
 

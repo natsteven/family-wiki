@@ -55,6 +55,10 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         }
 
         clear(emailKey);
+        await prisma.user.update({
+          where: { id: user.id },
+          data: { lastLoginAt: new Date() },
+        });
         return {
           id: user.id,
           name: user.name,
@@ -80,7 +84,14 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       if (!token.sub) return null;
       const current = await prisma.user.findUnique({
         where: { id: token.sub },
-        select: { name: true, email: true, role: true, sessionVersion: true, passwordHash: true },
+        select: {
+          name: true,
+          email: true,
+          role: true,
+          sessionVersion: true,
+          passwordHash: true,
+          person: { select: { slug: true } },
+        },
       });
       if (!current || !current.passwordHash || current.sessionVersion !== token.sv) {
         return null;
@@ -88,12 +99,14 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       token.role = current.role;
       token.name = current.name;
       token.email = current.email;
+      token.personSlug = current.person?.slug;
       return token;
     },
     session: async ({ session, token }) => {
       if (session.user) {
         (session.user as { role?: string }).role = token.role as string | undefined;
         (session.user as { id?: string }).id = token.sub;
+        (session.user as { personSlug?: string }).personSlug = token.personSlug as string | undefined;
       }
       return session;
     },

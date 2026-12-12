@@ -3,6 +3,7 @@ import { getAdminSession } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { isPlaceholderEmail } from "@/lib/account-tokens";
 import { LinkButton } from "./link-button";
+import { AdminTabs } from "../admin-tabs";
 
 export default async function AdminAccountsPage() {
   if (!(await getAdminSession())) notFound();
@@ -16,6 +17,8 @@ export default async function AdminAccountsPage() {
       email: true,
       role: true,
       passwordHash: true,
+      lastLoginAt: true,
+      onboardingFinishedAt: true,
       person: { select: { slug: true } },
       authTokens: {
         where: { usedAt: null, expiresAt: { gt: now } },
@@ -29,7 +32,8 @@ export default async function AdminAccountsPage() {
   const claimed = users.filter((u) => u.passwordHash).length;
 
   return (
-    <main className="mx-auto w-full max-w-4xl px-4 py-10 sm:px-8">
+    <main className="mx-auto w-full max-w-5xl px-4 py-10 sm:px-8">
+      <AdminTabs current="/admin/accounts" />
       <h1 className="text-2xl font-bold tracking-tight">Accounts</h1>
       <p className="mt-2 text-sm text-muted">
         {claimed} of {users.length} accounts claimed. Make a link and send it to
@@ -43,6 +47,8 @@ export default async function AdminAccountsPage() {
               <th className="py-2 pr-4 font-medium">Name</th>
               <th className="py-2 pr-4 font-medium">Email</th>
               <th className="py-2 pr-4 font-medium">Status</th>
+              <th className="py-2 pr-4 font-medium">Last signed in</th>
+              <th className="py-2 pr-4 font-medium">Finished welcome</th>
               <th className="py-2 font-medium">Link</th>
             </tr>
           </thead>
@@ -74,6 +80,16 @@ export default async function AdminAccountsPage() {
                         expires {pending.expiresAt.toLocaleDateString()}
                       </div>
                     )}
+                  </td>
+                  <td className="py-2 pr-4 text-muted">
+                    {u.lastLoginAt ? u.lastLoginAt.toLocaleDateString() : "Never"}
+                  </td>
+                  <td className="py-2 pr-4 text-muted">
+                    {!u.person
+                      ? "—"
+                      : u.onboardingFinishedAt
+                        ? u.onboardingFinishedAt.toLocaleDateString()
+                        : "Not yet"}
                   </td>
                   <td className="py-2">
                     <LinkButton

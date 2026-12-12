@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/db";
+import { applyPersonChanges, type PersonChanges } from "@/lib/person-edits";
 
 export async function GET(
   _request: Request,
@@ -44,32 +45,26 @@ export async function PUT(
   }
 
   const body = await request.json();
-  const name =
-    typeof body.name === "string" && body.name.trim()
-      ? body.name.trim()
-      : existing.name;
 
-  const person = await prisma.$transaction(async (tx) => {
-    await tx.page.update({
-      where: { id: existing.pageId },
-      data: {
-        title: name,
-        bodyMarkdown:
-          typeof body.bodyMarkdown === "string" ? body.bodyMarkdown : undefined,
-      },
-    });
+  // Only fields present in the body change. Every change is logged in
+  // PersonEdit (see lib/person-edits.ts) so an admin can review and undo it.
+  const changes: PersonChanges = {};
+  for (const field of ["name", "nickname", "birthPlace", "residence", "bio", "ownWords", "bodyMarkdown"] as const) {
+    if (typeof body[field] === "string") changes[field] = body[field];
+  }
+  for (const field of ["birthDate", "deathDate"] as const) {
+    if (body[field] === null || body[field] === "") {
+      changes[field] = null;
+    } else if (typeof body[field] === "string") {
+      if (Number.isNaN(new Date(body[field]).getTime())) {
+        return NextResponse.json({ error: `Invalid ${field}` }, { status: 400 });
+      }
+      changes[field] = body[field].slice(0, 10);
+    }
+  }
 
-    return tx.person.update({
-      where: { id },
-      data: {
-        name,
-        bio: typeof body.bio === "string" ? body.bio : existing.bio,
-        residence: typeof body.residence === "string" ? body.residence : existing.residence,
-        birthDate: body.birthDate ? new Date(body.birthDate) : existing.birthDate,
-        deathDate: body.deathDate ? new Date(body.deathDate) : existing.deathDate,
-      },
-    });
-  });
+  await applyPersonChanges(id, changes, session.user.id, "edit");
+  const person = await prisma.person.findUniqueOrThrow({ where: { id } });
 
   return NextResponse.json(person);
 }

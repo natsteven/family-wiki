@@ -2,7 +2,9 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
+import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/db";
+import { getOnboarding } from "@/lib/onboarding";
 import { MediaGrid } from "@/app/media-grid";
 import { buttonClass } from "@/lib/ui";
 
@@ -24,6 +26,10 @@ export default async function PersonPage(props: PageProps<"/people/[slug]">) {
   if (!person) {
     notFound();
   }
+
+  const session = await auth();
+  const isMine = !!session?.user?.id && person.userId === session.user.id;
+  const onboarding = isMine ? await getOnboarding(session!.user!.id!) : null;
 
   const children = person.relationshipsAsA
     .filter((r) => r.type === "PARENT_OF")
@@ -73,23 +79,51 @@ export default async function PersonPage(props: PageProps<"/people/[slug]">) {
 
   return (
     <main className="mx-auto w-full max-w-2xl px-4 py-10 sm:px-8">
-      <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold tracking-tight">{person.name}</h1>
-        <Link
-          href={`/people/${person.slug}/edit`}
-          className="text-sm text-accent hover:underline"
-        >
-          Edit
-        </Link>
+      <div className="flex items-start gap-4">
+        {person.photoMediaId && (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={`/api/media/${person.photoMediaId}/thumbnail`}
+            alt={person.name}
+            className="h-20 w-20 shrink-0 rounded-full object-cover"
+          />
+        )}
+        <div className="min-w-0 flex-1">
+          <div className="flex items-center justify-between gap-4">
+            <h1 className="text-2xl font-bold tracking-tight">{person.name}</h1>
+            <Link
+              href={`/people/${person.slug}/edit`}
+              className="text-sm text-accent hover:underline"
+            >
+              Edit
+            </Link>
+          </div>
+          {person.nickname && (
+            <p className="mt-1 text-sm text-muted">Known as {person.nickname}</p>
+          )}
+          {(person.birthDate || person.deathDate) && (
+            <p className="mt-1 text-sm text-muted">
+              {person.birthDate ? person.birthDate.toLocaleDateString() : "?"} –{" "}
+              {person.deathDate ? person.deathDate.toLocaleDateString() : ""}
+            </p>
+          )}
+          {person.birthPlace && (
+            <p className="mt-1 text-sm text-muted">Born in {person.birthPlace}</p>
+          )}
+          {person.residence && (
+            <p className="mt-1 text-sm text-muted">Lives in {person.residence}</p>
+          )}
+        </div>
       </div>
-      {(person.birthDate || person.deathDate) && (
-        <p className="mt-1 text-sm text-muted">
-          {person.birthDate ? person.birthDate.toLocaleDateString() : "?"} –{" "}
-          {person.deathDate ? person.deathDate.toLocaleDateString() : ""}
+      {onboarding && !onboarding.finished && (
+        <p className="mt-4 text-sm">
+          <Link
+            href={`/welcome/${onboarding.unanswered[0] ?? "hello"}`}
+            className="font-medium text-accent hover:underline"
+          >
+            Answer the welcome questions
+          </Link>
         </p>
-      )}
-      {person.residence && (
-        <p className="mt-1 text-sm text-muted">Lives in {person.residence}</p>
       )}
 
       <div className="mt-6 grid gap-6 sm:grid-cols-3">
@@ -105,6 +139,15 @@ export default async function PersonPage(props: PageProps<"/people/[slug]">) {
             {person.page.bodyMarkdown}
           </ReactMarkdown>
         </article>
+      )}
+
+      {person.ownWords && (
+        <section className="mt-8">
+          <h2 className="text-lg font-semibold">In their own words</h2>
+          <blockquote className="mt-2 whitespace-pre-line border-l-2 border-accent pl-4 text-[15px] leading-7">
+            {person.ownWords}
+          </blockquote>
+        </section>
       )}
 
       <section className="mt-10">

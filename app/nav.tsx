@@ -34,7 +34,15 @@ export function Nav() {
           <>
             {session.user.role === "ADMIN" && (
               <Link href="/admin/accounts" className="text-muted transition-colors hover:text-foreground">
-                Accounts
+                Admin
+              </Link>
+            )}
+            {session.user.personSlug && (
+              <Link
+                href={`/people/${session.user.personSlug}`}
+                className="text-muted transition-colors hover:text-foreground"
+              >
+                My page
               </Link>
             )}
             <Link href="/account" className="text-muted transition-colors hover:text-foreground">

@@ -36,20 +36,30 @@ enum FaceStatus {
 }
 
 model User {
-  id             String   @id @default(uuid())
+  id             String    @id @default(uuid())
   name           String
-  email          String   @unique
+  email          String    @unique
   // Null until the account is claimed through an invite link; a null hash
   // can't sign in.
   passwordHash   String?
-  role           Role     @default(MEMBER)
+  role           Role      @default(MEMBER)
   // Bumped on password change/reset; JWTs carrying an older value are
   // rejected in lib/auth.ts, which signs out other devices.
-  sessionVersion Int      @default(0)
-  createdAt      DateTime @default(now())
+  sessionVersion Int       @default(0)
+  createdAt      DateTime  @default(now())
+  lastLoginAt    DateTime?
 
-  authTokens        AuthToken[] @relation("AuthTokenUser")
-  authTokensCreated AuthToken[] @relation("AuthTokenCreator")
+  // First-login welcome flow (app/welcome). Finished = answered everything
+  // or pressed "I'm finished"; dismissed = "Skip for now". The reminder
+  // banner stays hidden until onboardingBannerHiddenUntil.
+  onboardingFinishedAt        DateTime?
+  onboardingDismissedAt       DateTime?
+  onboardingBannerHiddenUntil DateTime?
+
+  authTokens        AuthToken[]  @relation("AuthTokenUser")
+  authTokensCreated AuthToken[]  @relation("AuthTokenCreator")
+  personEdits       PersonEdit[]
+  feedback          Feedback[]
 
   person          Person?
   pages           Page[]
@@ -84,6 +94,10 @@ model Person {
   deathDate    DateTime?
   bio          String?
   residence    String?
+  nickname     String?
+  birthPlace   String?
+  // A favorite memory or story, in the person's own words (welcome flow).
+  ownWords     String?
   photoMediaId String?   @unique
   photoMedia   Media?    @relation("PersonPhoto", fields: [photoMediaId], references: [id])
   userId       String?   @unique
@@ -99,6 +113,7 @@ model Person {
   albumTags        AlbumTag[]
   detectedFaces    DetectedFace[]
   faceClusters     FaceCluster[]
+  edits            PersonEdit[]
 }
 
 model Relationship {
@@ -263,4 +278,58 @@ model AuthToken {
   createdAt   DateTime      @default(now())
 
   @@index([userId])
+}
+
+// One row per changed field on a Person (or its page body), so an admin can
+// see what changed and undo it. Values are stored as strings; dates as ISO.
+model PersonEdit {
+  id        String   @id @default(uuid())
+  personId  String
+  person    Person   @relation(fields: [personId], references: [id], onDelete: Cascade)
+  editorId  String?
+  editor    User?    @relation(fields: [editorId], references: [id], onDelete: SetNull)
+  field     String
+  oldValue  String?
+  newValue  String?
+  source    String // "welcome" | "edit" | "undo"
+  createdAt DateTime @default(now())
+
+  @@index([personId, createdAt])
+  @@index([createdAt])
+}
+
+enum FeedbackCategory {
+  BUG
+  FEATURE_REQUEST
+  GENERAL
+}
+
+enum FeedbackStatus {
+  NEW
+  ROUTED
+  CLOSED
+}
+
+// "Ask a question / report a concern" submissions. Stored here and routed
+// later: status stays NEW until something picks it up.
+model Feedback {
+  id        String           @id @default(uuid())
+  userId    String?
+  user      User?            @relation(fields: [userId], references: [id], onDelete: SetNull)
+  category  FeedbackCategory
+  message   String
+  pagePath  String?
+  userAgent String?
+  status    FeedbackStatus   @default(NEW)
+  routedAt  DateTime?
+  createdAt DateTime         @default(now())
+
+  @@index([status, createdAt])
+}
+
+// Small key/value settings an admin can change without a code edit.
+model SiteSetting {
+  key       String   @id
+  value     String
+  updatedAt DateTime @updatedAt
 }

@@ -29,6 +29,9 @@ interface PersonFormProps {
   personId?: string;
   initialName?: string;
   initialResidence?: string;
+  initialNickname?: string;
+  initialBirthPlace?: string;
+  initialOwnWords?: string;
   initialBirthDate?: string;
   initialDeathDate?: string;
   initialBodyMarkdown?: string;
@@ -43,6 +46,9 @@ export function PersonForm({
   personId,
   initialName = "",
   initialResidence = "",
+  initialNickname = "",
+  initialBirthPlace = "",
+  initialOwnWords = "",
   initialBirthDate = "",
   initialDeathDate = "",
   initialBodyMarkdown = "",
@@ -53,6 +59,9 @@ export function PersonForm({
   const router = useRouter();
   const [name, setName] = useState(initialName);
   const [residence, setResidence] = useState(initialResidence);
+  const [nickname, setNickname] = useState(initialNickname);
+  const [birthPlace, setBirthPlace] = useState(initialBirthPlace);
+  const [ownWords, setOwnWords] = useState(initialOwnWords);
   const [birthDate, setBirthDate] = useState(initialBirthDate);
   const [deathDate, setDeathDate] = useState(initialDeathDate);
   const [bodyMarkdown, setBodyMarkdown] = useState(initialBodyMarkdown);
@@ -81,6 +90,9 @@ export function PersonForm({
       body: JSON.stringify({
         name,
         residence,
+        nickname,
+        birthPlace,
+        ownWords,
         birthDate: birthDate || null,
         deathDate: deathDate || null,
         bodyMarkdown,
@@ -196,6 +208,28 @@ export function PersonForm({
           </div>
         </div>
         <div>
+          <label htmlFor="nickname" className={labelClass}>
+            Known as (what family calls them)
+          </label>
+          <input
+            id="nickname"
+            value={nickname}
+            onChange={(e) => setNickname(e.target.value)}
+            className={`${inputClass} mt-1`}
+          />
+        </div>
+        <div>
+          <label htmlFor="birthPlace" className={labelClass}>
+            Birthplace
+          </label>
+          <input
+            id="birthPlace"
+            value={birthPlace}
+            onChange={(e) => setBirthPlace(e.target.value)}
+            className={`${inputClass} mt-1`}
+          />
+        </div>
+        <div>
           <label htmlFor="residence" className={labelClass}>
             Residence
           </label>
@@ -203,6 +237,18 @@ export function PersonForm({
             id="residence"
             value={residence}
             onChange={(e) => setResidence(e.target.value)}
+            className={`${inputClass} mt-1`}
+          />
+        </div>
+        <div>
+          <label htmlFor="ownWords" className={labelClass}>
+            In their own words (a favorite memory or story)
+          </label>
+          <textarea
+            id="ownWords"
+            rows={5}
+            value={ownWords}
+            onChange={(e) => setOwnWords(e.target.value)}
             className={`${inputClass} mt-1`}
           />
         </div>

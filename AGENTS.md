@@ -17,5 +17,7 @@ code already shows:
 - [docs/media.md](./docs/media.md) — upload/storage/thumbnailing pipeline
 - [docs/api-conventions.md](./docs/api-conventions.md) — route handler
   patterns to follow for new endpoints
+- [docs/onboarding.md](./docs/onboarding.md) — first-login welcome flow,
+  the PersonEdit change log + undo, the feedback button, admin pages
 
 Keep these updated when you change the behavior they describe.

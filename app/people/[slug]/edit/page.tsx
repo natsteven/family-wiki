@@ -63,6 +63,9 @@ export default async function EditPersonPage(
           personId={person.id}
           initialName={person.name}
           initialResidence={person.residence ?? ""}
+          initialNickname={person.nickname ?? ""}
+          initialBirthPlace={person.birthPlace ?? ""}
+          initialOwnWords={person.ownWords ?? ""}
           initialBirthDate={person.birthDate?.toISOString().slice(0, 10) ?? ""}
           initialDeathDate={person.deathDate?.toISOString().slice(0, 10) ?? ""}
           initialBodyMarkdown={person.page.bodyMarkdown}

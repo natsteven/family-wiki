@@ -55,7 +55,8 @@ export function ClaimForm({
       router.push("/login");
       return;
     }
-    router.push("/");
+    // New members go through the welcome flow; resets go home.
+    router.push(isInvite ? "/welcome" : "/");
     router.refresh();
   }
 

@@ -5,6 +5,8 @@ declare module "next-auth" {
     user: {
       id?: string;
       role?: string;
+      /** Slug of the Person linked to this account, if any. */
+      personSlug?: string;
     } & DefaultSession["user"];
   }
 }
@@ -14,5 +16,6 @@ declare module "next-auth/jwt" {
     role?: string;
     /** User.sessionVersion when this token was issued. */
     sv?: number;
+    personSlug?: string;
   }
 }
