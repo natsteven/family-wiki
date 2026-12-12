@@ -6,6 +6,11 @@ export async function GET(
   _request: Request,
   ctx: RouteContext<"/api/pages/[slug]">,
 ) {
+  const session = await auth();
+  if (!session?.user?.id) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
   const { slug } = await ctx.params;
   const page = await prisma.page.findUnique({
     where: { slug },

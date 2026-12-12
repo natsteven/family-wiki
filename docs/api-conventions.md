@@ -8,7 +8,7 @@ AGENTS.md, this version has breaking changes from what you may expect.
 ## Every handler repeats the same auth check inline
 
 There's no shared middleware or wrapper for the "require a session" check —
-every mutating handler (`POST`/`PUT`/`PATCH`/`DELETE`) starts with:
+every handler, including `GET`, starts with:
 
 ```ts
 const session = await auth();
@@ -17,7 +17,8 @@ if (!session?.user?.id) {
 }
 ```
 
-`GET` handlers are unauthenticated (world-readable). This is duplicated
+Nothing is world-readable: `proxy.ts` also requires login for every route
+(see [auth.md](./auth.md)), and this inline check is the second layer. This is duplicated
 across every route file rather than factored into a helper — that's the
 existing pattern, follow it rather than introducing a new wrapper
 mid-codebase unless you're also refactoring all the existing routes.

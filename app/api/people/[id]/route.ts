@@ -6,6 +6,11 @@ export async function GET(
   _request: Request,
   ctx: RouteContext<"/api/people/[id]">,
 ) {
+  const session = await auth();
+  if (!session?.user?.id) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
   const { id } = await ctx.params;
   const person = await prisma.person.findUnique({
     where: { id },

@@ -8,6 +8,22 @@ no database sessions. `trustHost: true` is required because this runs
 behind a reverse proxy (see the forwarded-origin workaround below) —
 removing it reintroduces the `UntrustedHost` crash fixed in a past commit.
 
+## Login is required everywhere
+
+`proxy.ts` runs on every request except `/_next/static/*` and
+`/favicon.ico`. Only `/login` and `/api/auth/*` are public. Logged-out
+requests to pages redirect to `/login?callbackUrl=<path>`; logged-out
+requests to `/api/*` get a 401 JSON response. `/_next/image` is
+deliberately left behind the login too.
+
+Route handlers, including `GET`, also check the session themselves (see
+[api-conventions.md](./api-conventions.md)), so a matcher mistake in
+`proxy.ts` doesn't expose data on its own. If you add a public route, add
+it to `isPublic()` in `proxy.ts`.
+
+`app/login/page.tsx` only follows a `callbackUrl` that is a same-site path
+(starts with `/`, not `//` or `/\`); anything else falls back to `/`.
+
 ## Role exists on the session but nothing checks it yet
 
 `User.role` (`MEMBER` | `ADMIN`) is threaded through the `jwt` and `session`
