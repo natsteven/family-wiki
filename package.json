@@ -8,7 +8,10 @@
     "start": "next start",
     "lint": "eslint",
     "seed": "tsx prisma/seed.ts",
-    "backfill-faces": "tsx scripts/backfill-face-detection.ts"
+    "backfill-faces": "tsx scripts/backfill-face-detection.ts",
+    "interviews:extract": "tsx scripts/interviews/extract.ts",
+    "interviews:script": "tsx scripts/interviews/person-script.ts",
+    "interviews:speakers": "tsx scripts/interviews/set-speakers.ts"
   },
   "dependencies": {
     "@prisma/adapter-better-sqlite3": "^7.9.1",
