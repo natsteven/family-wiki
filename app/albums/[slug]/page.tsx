@@ -32,9 +32,9 @@ export default async function AlbumPage(
   }));
 
   return (
-    <main className="mx-auto w-full max-w-5xl px-4 py-10 sm:px-8">
-      <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold tracking-tight">{album.title}</h1>
+    <main className="mx-auto w-full max-w-5xl px-4 pb-12 pt-6 sm:px-8 sm:pt-10">
+      <div className="flex items-center justify-between gap-4">
+        <h1 className="font-serif text-3xl font-medium leading-tight tracking-tight sm:text-4xl">{album.title}</h1>
         <Link
           href={`/albums/${album.slug}/edit`}
           className="text-sm text-accent hover:underline"
@@ -51,7 +51,7 @@ export default async function AlbumPage(
       )}
 
       <section className="mt-6 border-t border-border pt-6">
-        <h2 className="text-sm font-semibold uppercase tracking-wide text-muted">
+        <h2 className="text-sm font-medium text-muted">
           Tagged people
         </h2>
         <div className="mt-3 flex flex-wrap items-center gap-2">
@@ -72,8 +72,8 @@ export default async function AlbumPage(
       </section>
 
       <section className="mt-10">
-        <div className="flex items-center justify-between">
-          <h2 className="text-lg font-semibold">Photos</h2>
+        <div className="flex items-center justify-between gap-4">
+          <h2 className="font-serif text-2xl font-medium tracking-tight">Photos</h2>
           <MediaPicker
             addEndpoint={`/api/albums/${album.slug}/items`}
             excludeIds={items.map((i) => i.id)}

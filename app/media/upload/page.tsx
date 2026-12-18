@@ -94,7 +94,7 @@ function UploadForm() {
   if (detectedFaces) {
     return (
       <main className="mx-auto w-full max-w-md px-4 py-10 sm:px-0">
-        <h1 className="text-2xl font-bold tracking-tight">
+        <h1 className="font-serif text-3xl font-medium leading-tight tracking-tight sm:text-4xl">
           We spotted some faces
         </h1>
         <p className="mt-1 text-sm text-muted">
@@ -123,7 +123,7 @@ function UploadForm() {
 
   return (
     <main className="mx-auto w-full max-w-md px-4 py-10 sm:px-0">
-      <h1 className="text-2xl font-bold tracking-tight">
+      <h1 className="font-serif text-3xl font-medium leading-tight tracking-tight sm:text-4xl">
         Upload photo, video, or PDF
       </h1>
       {prefillPerson && (

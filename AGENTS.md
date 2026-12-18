@@ -17,6 +17,8 @@ code already shows:
 - [docs/media.md](./docs/media.md) — upload/storage/thumbnailing pipeline
 - [docs/api-conventions.md](./docs/api-conventions.md) — route handler
   patterns to follow for new endpoints
+- [docs/family-tree.md](./docs/family-tree.md) — whose tree `/people` shows,
+  who's included (and why one side's cousins don't see the other side), layout
 - [docs/interviews.md](./docs/interviews.md) — extracting Voice Memos
   transcripts, labelling speakers and writing summaries in a session
 

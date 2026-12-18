@@ -2,8 +2,8 @@ import { AlbumForm } from "../album-form";
 
 export default function NewAlbumPage() {
   return (
-    <main className="mx-auto w-full max-w-2xl px-4 py-10 sm:px-8">
-      <h1 className="text-2xl font-bold tracking-tight">New album</h1>
+    <main className="mx-auto w-full max-w-2xl px-4 pb-12 pt-6 sm:px-8 sm:pt-10">
+      <h1 className="font-serif text-3xl font-medium leading-tight tracking-tight sm:text-4xl">New album</h1>
       <div className="mt-6">
         <AlbumForm mode="create" />
       </div>

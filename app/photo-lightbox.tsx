@@ -3,6 +3,7 @@
 import { createContext, useContext, useState } from "react";
 import Lightbox from "yet-another-react-lightbox";
 import Captions from "yet-another-react-lightbox/plugins/captions";
+import Download from "yet-another-react-lightbox/plugins/download";
 import "yet-another-react-lightbox/styles.css";
 import "yet-another-react-lightbox/plugins/captions.css";
 import { TagChip } from "@/app/tag-chip";
@@ -54,6 +55,7 @@ export function PhotoLightboxProvider({
     alt: p.filename,
     title: p.title ?? p.filename,
     description: <PhotoTags photo={p} />,
+    download: `/api/media/${p.id}/download`,
   }));
 
   return (
@@ -64,7 +66,7 @@ export function PhotoLightboxProvider({
         index={index ?? 0}
         close={() => setIndex(null)}
         slides={slides}
-        plugins={[Captions]}
+        plugins={[Captions, Download]}
         captions={{ descriptionTextAlign: "center" }}
       />
     </LightboxContext.Provider>

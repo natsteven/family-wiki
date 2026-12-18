@@ -9,37 +9,37 @@ export default async function AlbumsListPage() {
   });
 
   return (
-    <main className="mx-auto w-full max-w-5xl px-4 py-10 sm:px-8">
-      <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold tracking-tight">Albums</h1>
+    <main className="mx-auto w-full max-w-5xl px-4 pb-12 pt-6 sm:px-8 sm:pt-10">
+      <div className="flex items-center justify-between gap-4">
+        <h1 className="font-serif text-3xl font-medium leading-tight tracking-tight sm:text-4xl">Albums</h1>
         <Link href="/albums/new" className={buttonClass}>
-          + New album
+          New album
         </Link>
       </div>
       {albums.length === 0 ? (
         <p className="mt-6 text-sm text-muted">No albums yet.</p>
       ) : (
-        <div className="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4">
+        <div className="mt-6 grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3 md:grid-cols-4">
           {albums.map((album) => (
             <Link
               key={album.id}
               href={`/albums/${album.slug}`}
-              className="overflow-hidden rounded-lg border border-border bg-card"
+              className="group block min-w-0"
             >
               {album.coverMedia && album.coverMedia.kind === "PHOTO" ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img
                   src={`/api/media/${album.coverMedia.id}/thumbnail`}
                   alt={album.title}
-                  className="h-40 w-full object-cover"
+                  className="print aspect-square w-full object-cover"
                 />
               ) : (
-                <div className="flex h-40 w-full items-center justify-center bg-background text-sm text-muted">
+                <div className="print flex aspect-square w-full items-center justify-center text-sm text-muted">
                   No cover
                 </div>
               )}
-              <div className="p-2">
-                <div className="truncate text-sm font-medium">
+              <div className="pt-2">
+                <div className="truncate font-serif text-lg group-hover:text-accent">
                   {album.title}
                 </div>
               </div>

@@ -19,11 +19,11 @@ export default async function PagesListPage() {
   }));
 
   return (
-    <main className="mx-auto w-full max-w-3xl px-4 py-10 sm:px-8">
-      <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold tracking-tight">Pages</h1>
+    <main className="mx-auto w-full max-w-3xl px-4 pb-12 pt-6 sm:px-8 sm:pt-10">
+      <div className="flex items-center justify-between gap-4">
+        <h1 className="font-serif text-3xl font-medium leading-tight tracking-tight sm:text-4xl">Pages</h1>
         <Link href="/pages/new" className={buttonClass}>
-          + New page
+          New page
         </Link>
       </div>
       {items.length === 0 ? (

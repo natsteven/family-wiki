@@ -25,8 +25,8 @@ export default async function FacesPage() {
   const allClusterIds = clusterEntries.map(([id]) => id);
 
   return (
-    <main className="mx-auto w-full max-w-3xl px-4 py-10 sm:px-8">
-      <h1 className="text-2xl font-bold tracking-tight">Unidentified faces</h1>
+    <main className="mx-auto w-full max-w-3xl px-4 pb-12 pt-6 sm:px-8 sm:pt-10">
+      <h1 className="font-serif text-3xl font-medium leading-tight tracking-tight sm:text-4xl">Unidentified faces</h1>
       <p className="mt-1 text-sm text-muted">
         Review faces the system detected but couldn&apos;t confidently match.
       </p>

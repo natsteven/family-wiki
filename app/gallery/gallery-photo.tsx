@@ -17,7 +17,7 @@ export function GalleryPhoto({
       src={`/api/media/${id}/thumbnail`}
       alt={filename}
       onClick={() => openLightbox(id)}
-      className="h-40 w-full cursor-pointer object-cover"
+      className="print aspect-square w-full cursor-pointer object-cover"
     />
   );
 }
