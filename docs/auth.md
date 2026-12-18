@@ -27,6 +27,10 @@ it to `isPublic()` in `proxy.ts`.
 
 `app/login/page.tsx` only follows a `callbackUrl` that is a same-site path
 (starts with `/`, not `//` or `/\`); anything else falls back to `/`.
+After a successful sign-in it does a full page load (`window.location.assign`)
+rather than `router.push` + `router.refresh`, which left people on `/login`;
+the invite/reset form does the same. `proxy.ts` also redirects a signed-in
+visitor away from `/login` to the same safe `callbackUrl` (or `/`).
 
 ## Sessions are re-checked against the database
 
