@@ -73,6 +73,7 @@ export async function POST(request: Request) {
       data: {
         passwordHash,
         sessionVersion: { increment: 1 },
+        passwordResetRequestedAt: null,
         ...(email ? { email } : {}),
       },
       select: { email: true },

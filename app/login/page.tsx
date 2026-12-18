@@ -1,9 +1,12 @@
 "use client";
 
 import { useState, Suspense } from "react";
+import { useHydrated } from "@/app/use-hydrated";
+import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { signIn } from "next-auth/react";
-import { inputClass, labelClass, buttonClass, errorTextClass } from "@/lib/ui";
+import { inputClass, labelClass, textLinkClass, buttonClass, errorTextClass } from "@/lib/ui";
+import { PasswordInput } from "@/app/password-input";
 
 // Only follow same-site paths after login. "//evil.com" and "/\evil.com"
 // are treated by browsers as other origins, so reject those too.
@@ -23,17 +26,27 @@ function LoginForm() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  // False until this page's JavaScript is running. Without it the form can't
+  // sign anyone in, so the button says so instead of silently doing nothing.
+  const ready = useHydrated();
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setSubmitting(true);
     setError(null);
 
-    const result = await signIn("credentials", {
-      email,
-      password,
-      redirect: false,
-    });
+    let result: Awaited<ReturnType<typeof signIn>> | undefined;
+    try {
+      result = await signIn("credentials", {
+        email,
+        password,
+        redirect: false,
+      });
+    } catch {
+      setSubmitting(false);
+      setError("Couldn't reach the server. Check your connection and try again.");
+      return;
+    }
 
     setSubmitting(false);
 
@@ -58,6 +71,7 @@ function LoginForm() {
             id="email"
             type="email"
             required
+            autoComplete="email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             className={`${inputClass} mt-1`}
@@ -67,19 +81,23 @@ function LoginForm() {
           <label htmlFor="password" className={labelClass}>
             Password
           </label>
-          <input
+          <PasswordInput
             id="password"
-            type="password"
             required
+            autoComplete="current-password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            className={`${inputClass} mt-1`}
           />
         </div>
         {error && <p className={errorTextClass}>{error}</p>}
-        <button type="submit" disabled={submitting} className={buttonClass}>
-          {submitting ? "Signing in..." : "Sign in"}
+        <button type="submit" disabled={submitting || !ready} className={buttonClass}>
+          {!ready ? "Loading…" : submitting ? "Signing in..." : "Sign in"}
         </button>
+        <p className="text-sm">
+          <Link href="/forgot-password" className={textLinkClass}>
+            Forgot password?
+          </Link>
+        </p>
       </form>
     </main>
   );

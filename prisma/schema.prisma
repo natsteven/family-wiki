@@ -48,6 +48,10 @@ model User {
   sessionVersion Int       @default(0)
   createdAt      DateTime  @default(now())
   lastLoginAt    DateTime?
+  // Set when someone asks for a reset on /forgot-password (there's no mail
+  // server, so an admin sees it on /admin/accounts and sends a reset link).
+  // Cleared when a reset link is made or the password changes.
+  passwordResetRequestedAt DateTime?
 
   // First-login welcome flow (app/welcome). Finished = answered everything
   // or pressed "I'm finished"; dismissed = "Skip for now". The reminder

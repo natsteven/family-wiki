@@ -26,6 +26,11 @@ export async function POST(
 
   const kind = user.passwordHash ? "RESET" : "INVITE";
   const { token, expiresAt } = await createAuthToken(user.id, kind, session.user.id);
+  // A reset link answers any pending "forgot password" request.
+  await prisma.user.update({
+    where: { id: user.id },
+    data: { passwordResetRequestedAt: null },
+  });
 
   return NextResponse.json({ kind, path: `/claim/${token}`, expiresAt });
 }

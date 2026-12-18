@@ -51,6 +51,7 @@ export async function POST(request: Request) {
     data: {
       passwordHash: await bcrypt.hash(newPassword as string, 12),
       sessionVersion: { increment: 1 },
+      passwordResetRequestedAt: null,
     },
   });
 

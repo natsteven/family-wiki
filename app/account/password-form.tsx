@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import { signOut } from "next-auth/react";
-import { inputClass, labelClass, buttonClass, errorTextClass } from "@/lib/ui";
+import { labelClass, buttonClass, errorTextClass } from "@/lib/ui";
+import { PasswordInput } from "@/app/password-input";
 
 const MIN_PASSWORD_LENGTH = 10;
 
@@ -22,11 +23,18 @@ export function PasswordForm() {
     }
 
     setSubmitting(true);
-    const res = await fetch("/api/account/password", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ currentPassword, newPassword }),
-    });
+    let res: Response;
+    try {
+      res = await fetch("/api/account/password", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ currentPassword, newPassword }),
+      });
+    } catch {
+      setSubmitting(false);
+      setError("Couldn't reach the server. Check your connection and try again.");
+      return;
+    }
     if (!res.ok) {
       const data = await res.json().catch(() => ({}));
       setSubmitting(false);
@@ -44,29 +52,25 @@ export function PasswordForm() {
         <label htmlFor="current" className={labelClass}>
           Current password
         </label>
-        <input
+        <PasswordInput
           id="current"
-          type="password"
           required
           autoComplete="current-password"
           value={currentPassword}
           onChange={(e) => setCurrentPassword(e.target.value)}
-          className={`${inputClass} mt-1`}
         />
       </div>
       <div>
         <label htmlFor="new" className={labelClass}>
           New password
         </label>
-        <input
+        <PasswordInput
           id="new"
-          type="password"
           required
           minLength={MIN_PASSWORD_LENGTH}
           autoComplete="new-password"
           value={newPassword}
           onChange={(e) => setNewPassword(e.target.value)}
-          className={`${inputClass} mt-1`}
         />
         <p className="mt-1 text-xs text-muted">
           At least {MIN_PASSWORD_LENGTH} characters. You&apos;ll be signed out
@@ -77,14 +81,12 @@ export function PasswordForm() {
         <label htmlFor="confirm" className={labelClass}>
           Confirm new password
         </label>
-        <input
+        <PasswordInput
           id="confirm"
-          type="password"
           required
           autoComplete="new-password"
           value={confirm}
           onChange={(e) => setConfirm(e.target.value)}
-          className={`${inputClass} mt-1`}
         />
       </div>
       {error && <p className={errorTextClass}>{error}</p>}

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { prisma } from "@/lib/db";
+import { getAdminSession } from "@/lib/auth";
 import { formatDate } from "@/lib/format";
 import { sectionTitleClass, textLinkClass } from "@/lib/ui";
 
@@ -21,9 +22,24 @@ export default async function Home() {
     }),
     prisma.person.count(),
   ]);
+  // Admins see pending "forgot password" requests here, since there's no
+  // email to tell them.
+  const resetRequestCount = (await getAdminSession())
+    ? await prisma.user.count({ where: { passwordResetRequestedAt: { not: null } } })
+    : 0;
 
   return (
     <main className="mx-auto w-full max-w-5xl px-4 pb-12 pt-8 sm:px-8 sm:pt-14">
+      {resetRequestCount > 0 && (
+        <p className="mb-8 rounded-lg border border-accent bg-accent-soft px-4 py-3 text-sm">
+          {resetRequestCount === 1
+            ? "Someone has asked for a password reset."
+            : `${resetRequestCount} people have asked for a password reset.`}{" "}
+          <Link href="/admin/accounts" className={textLinkClass}>
+            Send them a link
+          </Link>
+        </p>
+      )}
       <section className="grid items-center gap-10 md:grid-cols-[1fr_1.1fr]">
         <div>
           <h1 className="font-serif text-4xl font-medium leading-[1.1] tracking-tight sm:text-5xl">

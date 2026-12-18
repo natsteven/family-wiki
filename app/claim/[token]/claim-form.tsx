@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { signIn } from "next-auth/react";
 import { inputClass, labelClass, buttonClass, errorTextClass } from "@/lib/ui";
+import { PasswordInput } from "@/app/password-input";
 
 const MIN_PASSWORD_LENGTH = 10;
 
@@ -32,11 +33,18 @@ export function ClaimForm({
     }
 
     setSubmitting(true);
-    const res = await fetch("/api/account/redeem", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ token, email: isInvite ? email : undefined, password }),
-    });
+    let res: Response;
+    try {
+      res = await fetch("/api/account/redeem", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ token, email: isInvite ? email : undefined, password }),
+      });
+    } catch {
+      setSubmitting(false);
+      setError("Couldn't reach the server. Check your connection and try again.");
+      return;
+    }
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
       setSubmitting(false);
@@ -82,15 +90,13 @@ export function ClaimForm({
         <label htmlFor="password" className={labelClass}>
           Password
         </label>
-        <input
+        <PasswordInput
           id="password"
-          type="password"
           required
           minLength={MIN_PASSWORD_LENGTH}
           autoComplete="new-password"
           value={password}
           onChange={(e) => setPassword(e.target.value)}
-          className={`${inputClass} mt-1`}
         />
         <p className="mt-1 text-xs text-muted">
           At least {MIN_PASSWORD_LENGTH} characters.
@@ -100,14 +106,12 @@ export function ClaimForm({
         <label htmlFor="confirm" className={labelClass}>
           Confirm password
         </label>
-        <input
+        <PasswordInput
           id="confirm"
-          type="password"
           required
           autoComplete="new-password"
           value={confirm}
           onChange={(e) => setConfirm(e.target.value)}
-          className={`${inputClass} mt-1`}
         />
       </div>
       {error && <p className={errorTextClass}>{error}</p>}

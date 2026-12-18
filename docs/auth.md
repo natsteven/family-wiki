@@ -13,7 +13,9 @@ removing it reintroduces the `UntrustedHost` crash fixed in a past commit.
 `proxy.ts` runs on every request except `/_next/static/*`,
 `/favicon.ico` and `/api/media/upload` (excluded so large uploads aren't cut
 off at 10 MB; see [media.md](./media.md); that route checks the session
-itself). Only `/login` and `/api/auth/*` are public. Logged-out
+itself). Only `/login`, `/api/auth/*`, invite/reset links (`/claim/*`,
+`/api/account/redeem`) and the forgot-password form (`/forgot-password`,
+`/api/account/forgot`) are public. Logged-out
 requests to pages redirect to `/login?callbackUrl=<path>`; logged-out
 requests to `/api/*` get a 401 JSON response. `/_next/image` is
 deliberately left behind the login too.
@@ -88,6 +90,26 @@ limited to 10 attempts per IP per 15 minutes.
 Signed-in users change their own password on `/account` (current password
 required, 5 attempts per 15 minutes). Passwords must be at least 10
 characters (`MIN_PASSWORD_LENGTH` in `lib/account-tokens.ts`).
+
+## Forgot password
+
+There's no mail server, so "Forgot password?" on `/login` can't send a link
+itself. `/forgot-password` posts an email to `/api/account/forgot`, which
+sets `User.passwordResetRequestedAt` on a claimed account with that email
+and always answers the same way, so it doesn't reveal who has an account.
+It's limited to 5 requests per IP per 15 minutes and 3 per email per hour.
+Admins see pending requests at the top of `/admin/accounts` and in a notice
+on the home page; making a reset link, redeeming one, or changing the
+password clears the request. If a mail service is added later, this is the
+endpoint to make send the link directly.
+
+## Password fields
+
+All password inputs use `app/password-input.tsx`, which has a show/hide
+button. The login and forgot-password buttons stay disabled ("Loading…")
+until the page's JavaScript runs, so a page whose scripts were blocked
+(e.g. `next dev` reached from a host missing from `allowedDevOrigins`)
+shows that instead of silently reloading.
 
 ## Reverse proxy origin handling
 
