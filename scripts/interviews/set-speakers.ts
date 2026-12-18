@@ -14,8 +14,8 @@
 //
 // Usage:
 //   npx tsx scripts/interviews/set-speakers.ts \
-//     --map N="Nathanael Steven" --map A="Alison Steven" [--map U=Unclear] \
-//     interviews/Alison/transcripts/p1.json interviews/Alison/transcripts/p1.speakers.txt
+//     --map N="Sam Interviewer" --map P="Pat Example" [--map U=Unclear] \
+//     interviews/Pat/transcripts/p1.json interviews/Pat/transcripts/p1.speakers.txt
 //
 // Updates the .json in place and rewrites its .md transcript.
 

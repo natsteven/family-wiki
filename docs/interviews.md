@@ -26,7 +26,7 @@ The JSON object starts with either `{"locale"` or `{"attributedString"`
 depending on the recording; both are searched for.
 
 Limits: Apple's transcript has **no speaker labels** and mishears names and
-places ("Midlodeon" for Midlothian). If a recording has no transcript, open it
+places. If a recording has no transcript, open it
 in Voice Memos and choose View Transcript, then re-run. If labelling speakers
 from the text proves too unreliable, the upgrade path is WhisperX + pyannote
 run locally on the Mac (labels speakers from the voices); that needs Python
@@ -37,10 +37,10 @@ packages and a Hugging Face token, so it isn't set up yet.
 ### 1. Extract (script)
 
 ```bash
-npm run interviews:extract -- --out interviews/Alison/transcripts \
-  p1="interviews/Alison/Alision interview p1.qta" \
-  p2a="interviews/Alison/Alison interview p2.1 (phone).qta" \
-  p2b="interviews/Alison/Alision interview p2.2 (phone).qta"
+npm run interviews:extract -- --out interviews/Pat/transcripts \
+  p1="interviews/Pat/interview part 1.m4a" \
+  p2a="interviews/Pat/interview part 2.m4a" \
+  p2b="interviews/Pat/interview part 3.m4a"
 ```
 
 Writes `transcripts/<id>.json` and `<id>.md`. The text is split into
@@ -64,16 +64,16 @@ decide who said each segment. Cues for a two-person oral-history interview:
 Write the result as ranges in `transcripts/<id>.speakers.txt`, then apply:
 
 ```text
-# p1.speakers.txt: N = interviewer, A = Alison
+# p1.speakers.txt: N = interviewer, P = Pat
 0-3 N
-4 A
-5-12 A
+4 P
+5-12 P
 ```
 
 ```bash
-npm run interviews:speakers -- --map N="Nathanael Steven" --map A="Alison Steven" \
+npm run interviews:speakers -- --map N="Sam Interviewer" --map P="Pat Example" \
   --map U=Unclear \
-  interviews/Alison/transcripts/p1.json interviews/Alison/transcripts/p1.speakers.txt
+  interviews/Pat/transcripts/p1.json interviews/Pat/transcripts/p1.speakers.txt
 ```
 
 It reports the count per speaker and any segments left unlabelled, and
@@ -84,8 +84,8 @@ fix a mistake by appending a corrected range and re-running. Keep the
 ### 3. Dialogue script (script)
 
 ```bash
-npm run interviews:script -- --person "Alison Steven" \
-  --out interviews/Alison/alison-steven.dialogue.md interviews/Alison/transcripts/*.json
+npm run interviews:script -- --person "Pat Example" \
+  --out interviews/Pat/pat-example.dialogue.md interviews/Pat/transcripts/*.json
 ```
 
 Everything the person says across their interviews, each answer under the

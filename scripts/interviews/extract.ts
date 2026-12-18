@@ -4,9 +4,9 @@
 //   npx tsx scripts/interviews/extract.ts --out <dir> <id>=<audio file> [...]
 //
 // Example:
-//   npx tsx scripts/interviews/extract.ts --out interviews/Alison/transcripts \
-//     p1="interviews/Alison/Alision interview p1.qta" \
-//     p2a="interviews/Alison/Alison interview p2.1 (phone).qta"
+//   npx tsx scripts/interviews/extract.ts --out interviews/Pat/transcripts \
+//     p1="interviews/Pat/interview part 1.m4a" \
+//     p2a="interviews/Pat/interview part 2.m4a"
 //
 // Writes <out>/<id>.json (segments with timestamps, no speakers yet) and
 // <out>/<id>.md (readable transcript). Reads the audio files, never changes them.

@@ -5,9 +5,9 @@
 // the recording.
 //
 // Usage:
-//   npx tsx scripts/interviews/person-script.ts --person "Alison Steven" \
-//     --out interviews/Alison/alison-steven.dialogue.md \
-//     interviews/Alison/transcripts/p1.json interviews/Alison/transcripts/p2a.json [...]
+//   npx tsx scripts/interviews/person-script.ts --person "Pat Example" \
+//     --out interviews/Pat/pat-example.dialogue.md \
+//     interviews/Pat/transcripts/p1.json interviews/Pat/transcripts/p2a.json [...]
 
 import { formatTime, parseArgs, readTranscript, toTurns, writeOutput } from "./lib";
 
