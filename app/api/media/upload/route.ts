@@ -5,8 +5,11 @@ import { detectFaces, saveFaceCrop } from "@/lib/face-recognition";
 import { assignToCluster, serializeEmbedding, suggestPerson } from "@/lib/face-matching";
 import {
   MAX_UPLOAD_BYTES,
+  canRotate,
   detectMimeType,
   mediaKindForMimeType,
+  parseRotation,
+  rotateImage,
   saveMediaFile,
 } from "@/lib/storage";
 
@@ -51,8 +54,17 @@ export async function POST(request: Request) {
     );
   }
 
+  // Clockwise turn chosen in the upload preview; 0 or absent for none.
+  const rotation = parseRotation(formData.get("rotation") ?? 0);
+  if (rotation === null) {
+    return NextResponse.json(
+      { error: "rotation must be 0, 90, 180 or 270" },
+      { status: 400 },
+    );
+  }
+
   // Trust the file's contents, not the type the browser sent.
-  const buffer = Buffer.from(await file.arrayBuffer());
+  let buffer: Buffer = Buffer.from(await file.arrayBuffer());
   const mimeType = await detectMimeType(buffer, file.type, file.name);
   const kind = mimeType ? mediaKindForMimeType(mimeType) : null;
   if (!mimeType || !kind) {
@@ -63,6 +75,12 @@ export async function POST(request: Request) {
       },
       { status: 400 },
     );
+  }
+
+  // Rotate before saving, so the file, thumbnail and face boxes all start
+  // out upright.
+  if (rotation && kind === "PHOTO" && canRotate(mimeType)) {
+    buffer = await rotateImage(buffer, mimeType, rotation);
   }
 
   const { storedPath, thumbnailPath } = await saveMediaFile(buffer, mimeType);
@@ -76,7 +94,7 @@ export async function POST(request: Request) {
       storedPath,
       thumbnailPath,
       mimeType,
-      sizeBytes: file.size,
+      sizeBytes: buffer.length,
       kind,
       uploaderId: session.user.id,
       tags: {

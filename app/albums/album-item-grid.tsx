@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { PhotoLightboxProvider, useOpenLightbox } from "@/app/photo-lightbox";
+import { LightboxThumbnail, PhotoLightboxProvider } from "@/app/photo-lightbox";
 
 export interface AlbumItemMedia {
   id: string;
@@ -21,7 +21,6 @@ function AlbumItemTile({
   isCover: boolean;
 }) {
   const router = useRouter();
-  const openLightbox = useOpenLightbox();
   const [busy, setBusy] = useState(false);
 
   async function handleRemove() {
@@ -47,13 +46,7 @@ function AlbumItemTile({
   return (
     <div className="group relative min-w-0">
       {item.kind === "PHOTO" ? (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img
-          src={`/api/media/${item.id}/thumbnail`}
-          alt={item.filename}
-          onClick={() => openLightbox(item.id)}
-          className="print aspect-square w-full cursor-pointer object-cover"
-        />
+        <LightboxThumbnail id={item.id} alt={item.filename} />
       ) : (
         <a
           href={`/api/media/${item.id}/full`}

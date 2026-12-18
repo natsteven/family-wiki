@@ -9,6 +9,7 @@
     "lint": "eslint",
     "seed": "tsx prisma/seed.ts",
     "backfill-faces": "tsx scripts/backfill-face-detection.ts",
+    "fix-thumbnails": "tsx scripts/fix-thumbnail-orientation.ts",
     "interviews:extract": "tsx scripts/interviews/extract.ts",
     "interviews:script": "tsx scripts/interviews/person-script.ts",
     "interviews:speakers": "tsx scripts/interviews/set-speakers.ts"

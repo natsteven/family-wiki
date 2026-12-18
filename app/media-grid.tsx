@@ -1,6 +1,6 @@
 "use client";
 
-import { PhotoLightboxProvider, useOpenLightbox } from "@/app/photo-lightbox";
+import { LightboxThumbnail, PhotoLightboxProvider } from "@/app/photo-lightbox";
 
 export interface MediaGridItem {
   id: string;
@@ -11,8 +11,6 @@ export interface MediaGridItem {
 }
 
 function MediaGridInner({ items }: { items: MediaGridItem[] }) {
-  const openLightbox = useOpenLightbox();
-
   return (
     <div className="grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3 md:grid-cols-4">
       {items.map((item) => (
@@ -21,13 +19,7 @@ function MediaGridInner({ items }: { items: MediaGridItem[] }) {
           className="min-w-0"
         >
           {item.kind === "PHOTO" ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              src={`/api/media/${item.id}/thumbnail`}
-              alt={item.filename}
-              onClick={() => openLightbox(item.id)}
-              className="print aspect-square w-full cursor-pointer object-cover"
-            />
+            <LightboxThumbnail id={item.id} alt={item.filename} />
           ) : item.kind === "PDF" ? (
             <a
               href={`/api/media/${item.id}/full`}

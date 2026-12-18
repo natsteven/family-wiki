@@ -90,7 +90,7 @@ function runInWorker(image: Buffer): Promise<DetectedFaceResult[]> {
 }
 
 /** Width/height as displayed, i.e. after EXIF rotation. */
-async function displayedSize(imageBuffer: Buffer) {
+export async function displayedSize(imageBuffer: Buffer) {
   const metadata = await sharp(imageBuffer).metadata();
   const swap = (metadata.orientation ?? 1) >= 5;
   return {

@@ -54,11 +54,11 @@ video repeatedly and in pieces, and buffering whole files (twice, with the
 OOM-killed on telly (8 GB) with a couple of visitors. Safari also refuses to
 play audio/video from a server without range support. `<video>`/`<audio>`
 in the grids use `preload="metadata"` so a page full of them only fetches
-headers until someone presses play. The thumbnail route reads whole files,
-which is fine only because it serves nothing but the small `.webp`
-thumbnails: it returns 404 for media without one rather than falling back to
-the original (that fallback once meant reading a 965 MB video into memory for
-an `<img>`).
+headers until someone presses play. The thumbnail route
+(now also streamed through `serveFile()`, for the ETag) serves only the
+small `.webp` thumbnails: it returns 404 for media without one rather than
+falling back to the original (that fallback once meant reading a 965 MB
+video into memory for an `<img>`).
 
 ## Keeping the server's memory down
 
@@ -74,12 +74,42 @@ an `<img>`).
 ## Thumbnails only exist for PHOTO kind
 
 Only images get a `.thumb.webp` generated via `sharp` (400x400,
-inside-fit, no upscaling). Video, PDF, AUDIO, and DOCUMENT media have
+inside-fit, no upscaling) by `writeThumbnail()` in `lib/storage.ts`, which
+applies the EXIF orientation first (`autoOrient()`). Phones store most
+photos sideways with an orientation tag; the thumbnail carries no metadata,
+so without that step it came out sideways while the full photo (which the
+browser orients itself) looked right. Thumbnails made before that fix are
+rebuilt by `npm run fix-thumbnails` (`--dry-run` to list them). Video, PDF, AUDIO, and DOCUMENT media have
 `thumbnailPath: null` always — there's no video-frame-extraction,
 PDF-first-page-render, or waveform/icon generation step. The gallery
 (`app/gallery/page.tsx`, `app/media-grid.tsx`) falls back to a generic
 labeled tile ("PDF", "Document") or an inline `<audio>` player for these
 kinds. If richer previews are ever needed, that's new work, not a bug.
+
+## Rotating photos rewrites the file in place
+
+`POST /api/media/[id]/rotate` with `{ degrees: 90 | 180 | 270 }`
+(clockwise) runs `rotateMedia()` in `lib/rotate-media.ts`: it bakes the EXIF
+orientation and the turn into the stored file (orientation becomes 1, the
+rest of the EXIF and the colour profile are kept), rebuilds the thumbnail,
+turns every `DetectedFace` box with `rotateBox()` and recuts the face crops.
+Face embeddings don't change, since the faces themselves look the same. JPEG
+and WebP are re-encoded (quality 92 / 90), so each turn loses a little
+quality. GIFs aren't rotatable (sharp would keep only the first frame of an
+animation). Any signed-in user can rotate, as with tagging. A second rotate
+of the same photo while one is running gets 409.
+
+The upload form can also turn a photo before it's sent (`rotation` form
+field, same values); the route rotates the buffer before saving, so the
+file, thumbnail and face detection all start upright.
+
+Files keep their names and the media keeps its URLs, so the media, thumbnail
+and face-crop routes send `Cache-Control: private, no-cache` with an `ETag`
+from the file's mtime and size (`serveFile()`), answering 304 when it
+matches. A rotated photo then shows up on the next page load for everyone.
+On the page where it was rotated, the lightbox bumps a version in its
+context and `LightboxThumbnail` adds `?v=` to the URL, because the browser
+otherwise reuses the image it has already decoded.
 
 ## Tagging happens at upload time, atomically
 

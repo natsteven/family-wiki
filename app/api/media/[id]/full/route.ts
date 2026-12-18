@@ -21,6 +21,6 @@ export async function GET(
 
   return serveFile(request, mediaFilePath(media.storedPath), {
     "Content-Type": media.mimeType,
-    "Cache-Control": "private, max-age=86400",
+    "Cache-Control": "private, no-cache",
   });
 }

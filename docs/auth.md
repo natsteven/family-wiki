@@ -65,7 +65,7 @@ invite and storage.
   `getAdminSession()` from `lib/auth.ts`; see [onboarding.md](./onboarding.md)).
 
 Everything else is still open to any signed-in member: creating and editing
-any content (person edits are logged and can be undone by an admin), tagging, removing items from albums, deleting relationships
+any content (person edits are logged and can be undone by an admin), tagging, rotating photos, removing items from albums, deleting relationships
 (the edit flow deletes and recreates them) and splitting face clusters.
 There is still no ownership check ("only edit your own Person").
 

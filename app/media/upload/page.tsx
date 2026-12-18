@@ -23,6 +23,9 @@ function UploadForm() {
   const prefillPersonId = searchParams.get("personId");
 
   const [file, setFile] = useState<File | null>(null);
+  // Clockwise quarter turns to apply on upload, chosen in the preview.
+  const [rotation, setRotation] = useState(0);
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [title, setTitle] = useState("");
   const [people, setPeople] = useState<PersonSummary[]>([]);
   const [selectedPersonIds, setSelectedPersonIds] = useState<string[]>([]);
@@ -44,6 +47,21 @@ function UploadForm() {
       .catch(() => setPeople([]));
   }, [prefillPersonId]);
 
+  // GIFs may be animated, so the server doesn't rotate them.
+  const rotatable =
+    file !== null && /^image\/(jpeg|png|webp)$/.test(file.type);
+
+  function chooseFile(next: File | null) {
+    setFile(next);
+    setRotation(0);
+    if (previewUrl) URL.revokeObjectURL(previewUrl);
+    setPreviewUrl(
+      next && /^image\/(jpeg|png|webp)$/.test(next.type)
+        ? URL.createObjectURL(next)
+        : null,
+    );
+  }
+
   const prefillPerson = people.find((p) => p.id === prefillPersonId);
 
   function togglePerson(id: string) {
@@ -61,6 +79,9 @@ function UploadForm() {
 
     const formData = new FormData();
     formData.append("file", file);
+    if (rotatable && rotation) {
+      formData.append("rotation", String(rotation));
+    }
     if (title.trim()) {
       formData.append("title", title.trim());
     }
@@ -135,9 +156,39 @@ function UploadForm() {
         <input
           type="file"
           accept="image/*,video/*,audio/*,.m4a,.mp3,application/pdf,.docx"
-          onChange={(e) => setFile(e.target.files?.[0] ?? null)}
+          onChange={(e) => chooseFile(e.target.files?.[0] ?? null)}
           className="text-sm file:mr-3 file:rounded-md file:border-0 file:bg-accent file:px-3 file:py-2 file:text-sm file:font-medium file:text-accent-foreground"
         />
+
+        {previewUrl && (
+          <div className="flex flex-col items-start gap-2">
+            <div className="flex h-56 w-56 items-center justify-center overflow-hidden bg-accent-soft">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={previewUrl}
+                alt="Preview"
+                style={{ transform: `rotate(${rotation}deg)` }}
+                className="max-h-56 max-w-56 object-contain transition-transform"
+              />
+            </div>
+            <div className="flex gap-2">
+              <button
+                type="button"
+                onClick={() => setRotation((r) => (r + 270) % 360)}
+                className={secondaryButtonClass}
+              >
+                ↺ Rotate left
+              </button>
+              <button
+                type="button"
+                onClick={() => setRotation((r) => (r + 90) % 360)}
+                className={secondaryButtonClass}
+              >
+                Rotate right ↻
+              </button>
+            </div>
+          </div>
+        )}
 
         <div>
           <label className={labelClass} htmlFor="title">

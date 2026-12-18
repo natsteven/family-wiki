@@ -16,8 +16,20 @@ export async function serveFile(
   filePath: string,
   headers: Record<string, string>,
 ): Promise<Response> {
-  const { size } = await stat(filePath);
-  const base: Record<string, string> = { ...headers, "Accept-Ranges": "bytes" };
+  const { size, mtimeMs } = await stat(filePath);
+  // Files can change in place (a rotated photo keeps its URL), so callers
+  // send "no-cache" and the browser revalidates with this tag: a cheap 304
+  // when nothing changed, the new file when it did.
+  const etag = `"${Math.floor(mtimeMs).toString(36)}-${size.toString(36)}"`;
+  const base: Record<string, string> = {
+    ...headers,
+    "Accept-Ranges": "bytes",
+    ETag: etag,
+  };
+
+  if (etagMatches(request.headers.get("if-none-match"), etag)) {
+    return new Response(null, { status: 304, headers: base });
+  }
 
   const range = parseRange(request.headers.get("range"), size);
   if (range === "unsatisfiable") {
@@ -73,4 +85,13 @@ export function parseRange(
   if (!Number.isSafeInteger(start) || !Number.isSafeInteger(end)) return null;
   if (start >= size || start > end) return "unsatisfiable";
   return { start, end };
+}
+
+function etagMatches(header: string | null, etag: string): boolean {
+  if (!header) return false;
+  if (header.trim() === "*") return true;
+  return header
+    .split(",")
+    .map((t) => t.trim().replace(/^W\//, ""))
+    .includes(etag);
 }

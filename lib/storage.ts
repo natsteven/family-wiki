@@ -1,4 +1,4 @@
-import { mkdir, writeFile } from "node:fs/promises";
+import { mkdir, rename, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { randomUUID } from "node:crypto";
 import sharp from "sharp";
@@ -111,16 +111,72 @@ export async function saveMediaFile(
 
   let thumbnailPath: string | null = null;
   if (kind === "PHOTO") {
-    const thumbFilename = `${id}.thumb.webp`;
-    const thumbFullPath = path.join(MEDIA_DIR, thumbFilename);
-    await sharp(buffer)
-      .resize(400, 400, { fit: "inside", withoutEnlargement: true })
-      .webp({ quality: 80 })
-      .toFile(thumbFullPath);
-    thumbnailPath = thumbFilename;
+    thumbnailPath = `${id}.thumb.webp`;
+    await writeThumbnail(buffer, thumbnailPath);
   }
 
   return { storedPath: filename, thumbnailPath };
+}
+
+/**
+ * Write a photo's 400px .webp thumbnail. autoOrient() applies the EXIF
+ * orientation first: phones store most photos sideways with a tag saying
+ * which way is up, and the thumbnail (which carries no metadata) would
+ * otherwise come out sideways while the full photo looks right.
+ */
+export async function writeThumbnail(
+  buffer: Buffer,
+  thumbnailPath: string,
+): Promise<void> {
+  const fullPath = mediaFilePath(thumbnailPath);
+  const tmpPath = `${fullPath}.tmp`;
+  await sharp(buffer)
+    .autoOrient()
+    .resize(400, 400, { fit: "inside", withoutEnlargement: true })
+    .webp({ quality: 80 })
+    .toFile(tmpPath);
+  // Replace in one step, so a request never sees a half-written file.
+  await rename(tmpPath, fullPath);
+}
+
+// GIFs may be animated, and sharp would keep only the first frame.
+const ROTATABLE_MIME_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
+
+export function canRotate(mimeType: string): boolean {
+  return ROTATABLE_MIME_TYPES.has(mimeType);
+}
+
+export type RotationDegrees = 90 | 180 | 270;
+
+export function parseRotation(value: unknown): RotationDegrees | 0 | null {
+  const n = typeof value === "string" ? Number(value) : value;
+  if (n === 0 || n === 90 || n === 180 || n === 270) return n;
+  return null;
+}
+
+/**
+ * Turn a photo clockwise by `degrees`, baking in any EXIF orientation so
+ * the result is upright with orientation 1. Keeps the rest of the EXIF
+ * (date taken, camera) and the colour profile. JPEG and WebP are
+ * re-encoded, which costs a little quality each time.
+ */
+export async function rotateImage(
+  buffer: Buffer,
+  mimeType: string,
+  degrees: RotationDegrees,
+): Promise<Buffer> {
+  const image = sharp(buffer).autoOrient().rotate(degrees).keepExif().keepIccProfile();
+  if (mimeType === "image/jpeg") return image.jpeg({ quality: 92 }).toBuffer();
+  if (mimeType === "image/png") return image.png().toBuffer();
+  if (mimeType === "image/webp") return image.webp({ quality: 90 }).toBuffer();
+  throw new Error(`Can't rotate ${mimeType}`);
+}
+
+/** Overwrite a stored file without a window where it's half-written. */
+export async function replaceMediaFile(storedPath: string, buffer: Buffer): Promise<void> {
+  const fullPath = mediaFilePath(storedPath);
+  await writeFile(`${fullPath}.tmp`, buffer);
+  await rename(`${fullPath}.tmp`, fullPath);
 }
 
 export function mediaFilePath(storedPath: string): string {
