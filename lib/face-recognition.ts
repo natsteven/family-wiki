@@ -1,32 +1,19 @@
-import "@tensorflow/tfjs-node";
-import * as faceapi from "@vladmandic/face-api";
-import { Canvas, Image, ImageData, loadImage } from "canvas";
+import { fork, type ChildProcess } from "node:child_process";
 import { mkdir } from "node:fs/promises";
 import path from "node:path";
 import sharp from "sharp";
 import { MEDIA_DIR } from "@/lib/storage";
 
-// face-api.js expects a browser DOM; polyfill the pieces it needs to run in Node.
-faceapi.env.monkeyPatch({
-  Canvas: Canvas as unknown as typeof HTMLCanvasElement,
-  Image: Image as unknown as typeof HTMLImageElement,
-  ImageData: ImageData as unknown as typeof globalThis.ImageData,
-});
+// Detection runs in a child process (lib/face-worker.mjs) so TensorFlow's
+// ~270 MB never sits in the web server; the child exits once idle.
+const WORKER_PATH = path.join(process.cwd(), "lib", "face-worker.mjs");
+const WORKER_IDLE_MS = 60_000;
+const DETECT_TIMEOUT_MS = 120_000;
 
-const MODEL_DIR = path.join(process.cwd(), "models", "face-api");
-
-let modelsLoaded: Promise<void> | null = null;
-
-function ensureModelsLoaded(): Promise<void> {
-  if (!modelsLoaded) {
-    modelsLoaded = Promise.all([
-      faceapi.nets.ssdMobilenetv1.loadFromDisk(MODEL_DIR),
-      faceapi.nets.faceLandmark68Net.loadFromDisk(MODEL_DIR),
-      faceapi.nets.faceRecognitionNet.loadFromDisk(MODEL_DIR),
-    ]).then(() => undefined);
-  }
-  return modelsLoaded;
-}
+// The detector scales every image to 512x512 internally, so giving it a
+// 24-megapixel original only costs memory (~590 MB per photo vs ~260 MB at
+// this size) without finding more faces. Boxes are scaled back afterwards.
+const DETECT_MAX_DIMENSION = 1600;
 
 export interface DetectedFaceResult {
   box: { x: number; y: number; width: number; height: number };
@@ -34,25 +21,112 @@ export interface DetectedFaceResult {
   embedding: number[];
 }
 
+type WorkerReply = { id: number; faces?: DetectedFaceResult[]; error?: string };
+
+let worker: ChildProcess | null = null;
+let idleTimer: NodeJS.Timeout | null = null;
+let nextId = 1;
+const pending = new Map<
+  number,
+  { resolve: (f: DetectedFaceResult[]) => void; reject: (e: Error) => void; timer: NodeJS.Timeout }
+>();
+
+function getWorker(): ChildProcess {
+  if (worker) return worker;
+  // Run from disk as-is: the worker is plain JS that must not be bundled.
+  const child = fork(/* turbopackIgnore: true */ WORKER_PATH, [], {
+    serialization: "advanced",
+    stdio: ["ignore", "inherit", "inherit", "ipc"],
+  });
+  child.on("message", (msg: WorkerReply) => {
+    const job = pending.get(msg.id);
+    if (!job) return;
+    pending.delete(msg.id);
+    clearTimeout(job.timer);
+    if (msg.error) job.reject(new Error(`Face detection failed: ${msg.error}`));
+    else job.resolve(msg.faces ?? []);
+    scheduleIdleExit();
+  });
+  child.on("exit", (code, signal) => {
+    if (worker === child) worker = null;
+    for (const [id, job] of pending) {
+      clearTimeout(job.timer);
+      job.reject(new Error(`Face detection worker exited (${signal ?? code})`));
+      pending.delete(id);
+    }
+  });
+  worker = child;
+  return child;
+}
+
+function scheduleIdleExit() {
+  if (idleTimer) clearTimeout(idleTimer);
+  idleTimer = null;
+  if (pending.size > 0) return;
+  idleTimer = setTimeout(() => {
+    if (pending.size === 0 && worker) {
+      worker.disconnect();
+      worker = null;
+    }
+  }, WORKER_IDLE_MS);
+  // Don't keep scripts (the backfill) alive just for the idle timer.
+  idleTimer.unref();
+}
+
+function runInWorker(image: Buffer): Promise<DetectedFaceResult[]> {
+  if (idleTimer) clearTimeout(idleTimer);
+  idleTimer = null;
+  const child = getWorker();
+  const id = nextId++;
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => {
+      pending.delete(id);
+      reject(new Error("Face detection timed out"));
+      child.kill();
+    }, DETECT_TIMEOUT_MS);
+    pending.set(id, { resolve, reject, timer });
+    child.send({ id, image });
+  });
+}
+
+/** Width/height as displayed, i.e. after EXIF rotation. */
+async function displayedSize(imageBuffer: Buffer) {
+  const metadata = await sharp(imageBuffer).metadata();
+  const swap = (metadata.orientation ?? 1) >= 5;
+  return {
+    width: (swap ? metadata.height : metadata.width) ?? 0,
+    height: (swap ? metadata.width : metadata.height) ?? 0,
+  };
+}
+
+/**
+ * Finds faces in a photo. Boxes are in the coordinates of the original
+ * image as displayed (EXIF rotation applied), which is what saveFaceCrop
+ * expects.
+ */
 export async function detectFaces(
   imageBuffer: Buffer,
 ): Promise<DetectedFaceResult[]> {
-  await ensureModelsLoaded();
-  const img = await loadImage(imageBuffer);
-  const results = await faceapi
-    .detectAllFaces(img as unknown as faceapi.TNetInput)
-    .withFaceLandmarks()
-    .withFaceDescriptors();
+  const original = await displayedSize(imageBuffer);
+  const { data, info } = await sharp(imageBuffer)
+    .rotate()
+    .resize(DETECT_MAX_DIMENSION, DETECT_MAX_DIMENSION, {
+      fit: "inside",
+      withoutEnlargement: true,
+    })
+    .jpeg({ quality: 90 })
+    .toBuffer({ resolveWithObject: true });
 
-  return results.map((r) => ({
+  const scale = original.width > 0 ? original.width / info.width : 1;
+  const faces = await runInWorker(data);
+  return faces.map((f) => ({
+    ...f,
     box: {
-      x: r.detection.box.x,
-      y: r.detection.box.y,
-      width: r.detection.box.width,
-      height: r.detection.box.height,
+      x: f.box.x * scale,
+      y: f.box.y * scale,
+      width: f.box.width * scale,
+      height: f.box.height * scale,
     },
-    score: r.detection.score,
-    embedding: Array.from(r.descriptor),
   }));
 }
 
@@ -74,20 +148,14 @@ export async function saveFaceCrop(
 ): Promise<string> {
   await mkdir(MEDIA_DIR, { recursive: true });
 
-  // Normalize EXIF rotation up front. face-api's box coordinates come from
-  // canvas's loadImage(), which auto-rotates per EXIF and reports the
-  // *displayed* (rotated) dimensions. sharp's metadata() always reports the
-  // raw pre-rotation size regardless of a queued .rotate() -- only the
-  // actual pixel output is rotated -- so the displayed size has to be
-  // derived by swapping width/height for the four 90°-rotated EXIF
-  // orientations (5-8). Getting this wrong extracts against the wrong
-  // frame and throws "bad extract area" for portrait photos.
-  const metadata = await sharp(imageBuffer).metadata();
-  const swapDimensions = (metadata.orientation ?? 1) >= 5;
-  const imgWidth =
-    (swapDimensions ? metadata.height : metadata.width) ?? box.x + box.width;
-  const imgHeight =
-    (swapDimensions ? metadata.width : metadata.height) ?? box.y + box.height;
+  // Boxes are in displayed (EXIF-rotated) coordinates. sharp's metadata()
+  // reports the raw pre-rotation size even with .rotate() queued, so
+  // displayedSize() swaps width/height for the 90°-rotated orientations
+  // (5-8). Getting this wrong extracts against the wrong frame and throws
+  // "bad extract area" for portrait photos.
+  const displayed = await displayedSize(imageBuffer);
+  const imgWidth = displayed.width || box.x + box.width;
+  const imgHeight = displayed.height || box.y + box.height;
 
   const padX = box.width * FACE_CROP_PADDING_RATIO;
   const padY = box.height * FACE_CROP_PADDING_RATIO;

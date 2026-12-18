@@ -19,15 +19,17 @@ export async function GET(
     return NextResponse.json({ error: "Not found" }, { status: 404 });
   }
 
-  const path = media.thumbnailPath
-    ? mediaFilePath(media.thumbnailPath)
-    : mediaFilePath(media.storedPath);
-  const contentType = media.thumbnailPath ? "image/webp" : media.mimeType;
+  // Only photos have thumbnails. Never fall back to the original file: for
+  // video and audio that meant reading hundreds of MB into memory for a
+  // single <img> request.
+  if (!media.thumbnailPath) {
+    return NextResponse.json({ error: "No thumbnail" }, { status: 404 });
+  }
 
-  const buffer = await readFile(path);
+  const buffer = await readFile(mediaFilePath(media.thumbnailPath));
   return new NextResponse(new Uint8Array(buffer), {
     headers: {
-      "Content-Type": contentType,
+      "Content-Type": "image/webp",
       "Cache-Control": "private, max-age=86400",
     },
   });

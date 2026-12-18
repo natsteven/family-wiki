@@ -54,8 +54,22 @@ video repeatedly and in pieces, and buffering whole files (twice, with the
 OOM-killed on telly (8 GB) with a couple of visitors. Safari also refuses to
 play audio/video from a server without range support. `<video>`/`<audio>`
 in the grids use `preload="metadata"` so a page full of them only fetches
-headers until someone presses play. The thumbnail route still reads whole
-files, which is fine for its small `.webp` thumbnails.
+headers until someone presses play. The thumbnail route reads whole files,
+which is fine only because it serves nothing but the small `.webp`
+thumbnails: it returns 404 for media without one rather than falling back to
+the original (that fallback once meant reading a 965 MB video into memory for
+an `<img>`).
+
+## Keeping the server's memory down
+
+- `lib/storage.ts` turns off sharp's operation cache and runs libvips on one
+  thread (`sharp.cache(false)`, `sharp.concurrency(1)`). Every sharp user
+  imports that module, so it applies process-wide.
+- `npm run start` sets `MALLOC_ARENA_MAX=2`. With glibc's default of many
+  malloc arenas, sharp/libvips memory gets fragmented and the server's RSS
+  keeps creeping up without being freed. If production is started some
+  other way (a systemd unit, say), set it there too.
+- Face detection runs in a separate process on a downscaled copy (below).
 
 ## Thumbnails only exist for PHOTO kind
 
@@ -89,7 +103,7 @@ proxy runs, Next.js buffers request bodies and only keeps the first 10 MB
 parse body as FormData". The route's own session check, done before the
 body is read, is the only gate for that endpoint.
 
-## Face detection runs inline at upload time, for PHOTO kind only
+## Face detection runs at upload time, in a child process, for PHOTO kind only
 
 `app/api/media/upload/route.ts` calls `detectFaces()` (`lib/face-recognition.ts`)
 synchronously, right after `media.create()`, mirroring the existing
@@ -99,11 +113,30 @@ This means uploads with faces take noticeably longer (roughly 1-5s extra per
 photo on CPU inference). If that becomes annoying, Next's `after()` is the
 natural lighter-weight next step before reaching for a real queue.
 
+`detectFaces()` doesn't run the model itself. It sends the image to
+`lib/face-worker.mjs`, a plain-JS child process started with `fork()` the
+first time it's needed and stopped after 60 s idle. TensorFlow and the models
+take ~270 MB that is never given back once loaded, so they stay out of the
+web server; the worker also handles one image at a time, so several uploads
+at once don't multiply the peak. The worker is run from disk as-is
+(`/* turbopackIgnore: true */` on the `fork()` path), never bundled.
+
+Before sending, `detectFaces()` uses sharp to apply the EXIF rotation and
+shrink the photo to at most 1600px, then scales the returned boxes back up
+to the original's (rotated) coordinates. The SSD detector scales its input to
+512x512 anyway, so the full 24-megapixel original found no more faces and
+cost ~590 MB per photo, against ~260 MB at 1600px. On a sample of stored
+faces, 24 of 25 were found again in the same place; the miss was a
+0.51-confidence detection, just over the 0.5 cutoff. Embeddings move a
+little (distance ≤ 0.26 from the full-size ones, against the 0.5/0.6
+matching thresholds), so matches against faces stored before this change are
+a bit less tight.
+
 Detection uses `@vladmandic/face-api` (an actively maintained TypeScript
 fork of the abandoned original `face-api.js`) running on
 `@tensorflow/tfjs-node` for native CPU inference, with `canvas` (node-canvas)
 polyfilling the `Image`/`Canvas`/`ImageData` APIs face-api.js expects from a
-browser DOM (`faceapi.env.monkeyPatch(...)` in `lib/face-recognition.ts`).
+browser DOM (`faceapi.env.monkeyPatch(...)` in `lib/face-worker.mjs`).
 Both are native modules requiring system libraries to compile — see the
 README setup step — and are marked `serverExternalPackages` in
 `next.config.ts` so Turbopack doesn't try to bundle them (they pull in

@@ -4,6 +4,13 @@ import { randomUUID } from "node:crypto";
 import sharp from "sharp";
 import { fileTypeFromBuffer } from "file-type";
 
+// Keep libvips lean on a small home server: we never reprocess the same
+// image, so its operation cache (up to ~50 MB by default) is pure overhead,
+// and one thread per core multiplies the working memory of each resize.
+// Every sharp user imports this module, so this applies process-wide.
+sharp.cache(false);
+sharp.concurrency(1);
+
 export const MEDIA_DIR = path.join(process.cwd(), "data", "media");
 // Cloudflare's free plan rejects request bodies over 100 MB, so stay under it.
 export const MAX_UPLOAD_BYTES = Number(
