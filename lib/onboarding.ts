@@ -1,20 +1,19 @@
 import { prisma } from "@/lib/db";
 
 // The welcome flow (app/welcome/[step]). Screens in order; the five
-// questions sit between "you" and "example".
+// questions sit between "you" and "tour".
 export const QUESTION_STEPS = ["nickname", "born", "home", "memory", "photo"] as const;
 export type QuestionStep = (typeof QUESTION_STEPS)[number];
 
-export const WELCOME_STEPS = ["hello", "you", ...QUESTION_STEPS, "example", "tour"] as const;
+export const WELCOME_STEPS = ["hello", "you", ...QUESTION_STEPS, "tour"] as const;
 export type WelcomeStep = (typeof WELCOME_STEPS)[number];
 
-/** "Step n of 5" for the progress line: the questions count as one step. */
+/** "Step n of 4" for the progress line: the questions count as one step. */
 export function progressFor(step: WelcomeStep): { step: number; of: number } {
-  const of = 5;
+  const of = 4;
   if (step === "hello") return { step: 1, of };
   if (step === "you") return { step: 2, of };
-  if (step === "example") return { step: 4, of };
-  if (step === "tour") return { step: 5, of };
+  if (step === "tour") return { step: 4, of };
   return { step: 3, of };
 }
 

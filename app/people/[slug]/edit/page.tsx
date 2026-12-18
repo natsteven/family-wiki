@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/db";
@@ -7,6 +8,7 @@ export default async function EditPersonPage(
   props: PageProps<"/people/[slug]/edit">,
 ) {
   const { slug } = await props.params;
+  const touring = (await props.searchParams).tour === "edit";
   const session = await auth();
 
   const person = await prisma.person.findUnique({
@@ -57,6 +59,23 @@ export default async function EditPersonPage(
   return (
     <main className="mx-auto w-full max-w-2xl px-4 pb-12 pt-6 sm:px-8 sm:pt-10">
       <h1 className="font-serif text-3xl font-medium leading-tight tracking-tight sm:text-4xl">Edit person</h1>
+      {touring && (
+        <div className="mt-5 rounded-xl border border-accent bg-accent-soft p-5 text-[15px] leading-6">
+          <h2 className="font-serif text-xl font-medium">Now try changing something</h2>
+          <p className="mt-2">
+            Change something small, like where you live, or add a line to the
+            story in &ldquo;Page content&rdquo;. Then press the highlighted
+            <strong> Save</strong> button at the bottom.
+          </p>
+          <p className="mt-2 text-muted">
+            Changes show up straight away. Nothing is lost: every change is
+            kept, and can be put back.
+          </p>
+          <Link href="/" className="mt-3 inline-block text-sm text-muted underline-offset-4 hover:underline">
+            Stop the walkthrough
+          </Link>
+        </div>
+      )}
       <div className="mt-6">
         <PersonForm
           mode="edit"
@@ -72,6 +91,7 @@ export default async function EditPersonPage(
           otherPeople={otherPeople}
           existingRelations={existingRelations}
           canDelete={session?.user?.role === "ADMIN"}
+          walkthrough={touring}
         />
       </div>
     </main>

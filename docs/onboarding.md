@@ -7,22 +7,42 @@ member is sent to `/welcome`, which redirects to `/welcome/hello`. The
 screens live in one route, `app/welcome/[step]/page.tsx`, in the order of
 `WELCOME_STEPS` in `lib/onboarding.ts`:
 
-1. `hello`: why the site exists.
+1. `hello`: why the site exists, and that anyone with a login can edit any
+   page.
 2. `you`: a preview of their own Person (photo, dates, family), with a
    "Something's not right?" link that opens the feedback dialog prefilled.
 3. Five questions, one per screen (`QUESTION_STEPS`): `nickname`, `born`
    (birthplace; the birthday is optional), `home` (reuses
    `Person.residence`), `memory` (`Person.ownWords`), `photo`
    (`Person.photoMediaId`).
-4. `example`: the page set in `SiteSetting` `featuredPersonId` (admin
-   `/admin/settings`; defaults to Helen Steven, "Nen"). Skipped when unset.
-5. `tour`: four tips and a button to their page.
+4. `tour`: four tips, a note that anyone can edit, and two ways out: "Show
+   me how to edit my page" (the walkthrough below) or "Skip, go to the home
+   page".
 
-The progress line counts the questions as one step ("Step 3 of 5").
+The progress line counts the questions as one step ("Step 3 of 4"). An
+earlier `example` screen showing a "finished" page (Helen Steven, picked on
+`/admin/settings`) was removed on 2026-12-17: no page was really finished,
+and it was the only setting, so the Settings admin page went with it.
+
+**Already-answered questions:** many people's birthplace, birthday and home
+come in with the family tree. When a question already counts as answered
+(`isAnswered`), the screen shows the current value and asks "Does this look
+right?" with "Yes, that's right" (moves on, saves nothing) and "Change it"
+(shows the form, prefilled). The photo screen has its own "change your
+photo?" wording.
+
+**Edit walkthrough:** `?tour=edit` on a person page darkens the page except
+the "Edit details" link (`app/spotlight.tsx`, a reusable coach mark: four
+shaded panels around the target so it stays clickable, a pulsing ring, and a
+card with an arrow). The link carries `?tour=edit` on to the edit page, which
+shows a "Now try changing something" note and highlights Save; saving goes
+back to the page with `?tour=done`, which shows a closing note and a button
+to the home page. It's offered at the end of the welcome flow and on the home
+page ("Show me how to edit my page", for accounts linked to a Person).
 
 Only accounts linked to a Person see the flow; anyone else is sent home.
-Every screen has "Skip for now" (sets `User.onboardingDismissedAt`), and
-every question has "Skip this one".
+Every screen has "Skip for now" (sets `User.onboardingDismissedAt` and goes
+to the home page), and every question has "Skip this one".
 
 **Saving:** `POST /api/welcome/answer` writes to the signed-in user's own
 Person, looked up from the session (`Person.userId`), never from the request
@@ -76,6 +96,6 @@ them on `/admin/feedback`. Other code can open the dialog with
 ## Admin pages
 
 `/admin/accounts` (invites, last sign-in, finished welcome),
-`/admin/feedback`, `/admin/changes`, `/admin/settings`. Each page and its
+`/admin/feedback`, `/admin/changes`. Each page and its
 API checks `getAdminSession()`; members get 404 on the pages and 403 on the
 APIs.

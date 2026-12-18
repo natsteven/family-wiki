@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { errorTextClass, inputClass } from "@/lib/ui";
 import { bigButtonClass } from "./welcome-controls";
+import { formatDate } from "@/lib/format";
 import type { QuestionStep } from "@/lib/onboarding";
 
 const bigInput = `${inputClass} mt-2 min-h-12 text-lg`;
@@ -23,13 +24,19 @@ export function QuestionForm({
   personId,
   initial,
   nextHref,
+  alreadyAnswered,
 }: {
   question: QuestionStep;
   personId: string;
   initial: QuestionInitial;
   nextHref: string;
+  /** The family tree (or an admin) already filled this in. */
+  alreadyAnswered: boolean;
 }) {
   const router = useRouter();
+  // Answers we already have are shown for a yes/no check first, rather than
+  // as a form to fill in again. The photo screen handles its own case.
+  const [confirming, setConfirming] = useState(alreadyAnswered && question !== "photo");
   const [nickname, setNickname] = useState(initial.nickname);
   const [birthDate, setBirthDate] = useState(initial.birthDate);
   const [birthPlace, setBirthPlace] = useState(initial.birthPlace);
@@ -78,6 +85,44 @@ export function QuestionForm({
       setError(err instanceof Error ? err.message : "Something went wrong.");
       setSaving(false);
     }
+  }
+
+  if (confirming) {
+    return (
+      <div className="flex flex-col gap-5">
+        <div>
+          <p className="text-xl font-semibold leading-snug">{QUESTION_LABELS[question]}</p>
+          <p className="mt-1 text-base text-muted">We already have this. Does it look right?</p>
+        </div>
+        <div className="max-h-72 overflow-y-auto whitespace-pre-line rounded-lg border border-border bg-card p-4 text-lg">
+          {question === "nickname" && initial.nickname}
+          {question === "home" && initial.residence}
+          {question === "memory" && initial.ownWords}
+          {question === "born" && (
+            <>
+              {initial.birthPlace}
+              {initial.birthDate && (
+                <span className="block text-base text-muted">
+                  {formatDate(new Date(initial.birthDate))}
+                </span>
+              )}
+            </>
+          )}
+        </div>
+        <div className="flex flex-col items-stretch gap-3 sm:flex-row sm:items-center">
+          <Link href={nextHref} className={bigButtonClass}>
+            Yes, that&apos;s right
+          </Link>
+          <button
+            type="button"
+            onClick={() => setConfirming(false)}
+            className="inline-flex min-h-12 items-center justify-center rounded-md border border-border bg-card px-6 text-lg font-medium hover:border-accent"
+          >
+            Change it
+          </button>
+        </div>
+      </div>
+    );
   }
 
   return (
@@ -189,6 +234,14 @@ export function QuestionForm({
     </form>
   );
 }
+
+const QUESTION_LABELS: Record<Exclude<QuestionStep, "photo">, string> & { photo: string } = {
+  nickname: "What do family members call you?",
+  born: "Where were you born?",
+  home: "Where do you live now?",
+  memory: "Your favorite family memory or story",
+  photo: "Your photo",
+};
 
 function Field({
   label,

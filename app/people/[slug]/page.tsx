@@ -4,6 +4,7 @@ import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { getOnboarding } from "@/lib/onboarding";
 import { MediaGrid } from "@/app/media-grid";
+import { Spotlight } from "@/app/spotlight";
 import { Contents, Prose } from "@/app/prose";
 import { formatDate } from "@/lib/format";
 import {
@@ -16,6 +17,10 @@ import {
 
 export default async function PersonPage(props: PageProps<"/people/[slug]">) {
   const { slug } = await props.params;
+  // The "how to edit" walkthrough: ?tour=edit spotlights the Edit button,
+  // ?tour=done is shown after saving from the walkthrough.
+  const tourParam = (await props.searchParams).tour;
+  const tour = tourParam === "edit" || tourParam === "done" ? tourParam : null;
 
   const person = await prisma.person.findUnique({
     where: { slug },
@@ -113,13 +118,41 @@ export default async function PersonPage(props: PageProps<"/people/[slug]">) {
             <p className="mt-0.5 text-sm text-muted">Lives in {person.residence}</p>
           )}
           <Link
-            href={`/people/${person.slug}/edit`}
+            id="edit-page-link"
+            href={`/people/${person.slug}/edit${tour === "edit" ? "?tour=edit" : ""}`}
             className={`${textLinkClass} mt-3 inline-block`}
           >
             Edit details
           </Link>
         </div>
       </header>
+
+      {tour === "edit" && (
+        <Spotlight targetId="edit-page-link" title="This is how you edit a page" dismissHref="/">
+          <p>
+            Every page has this button. It lets you change the details, add to
+            the story, and fix anything that&apos;s wrong.
+          </p>
+          <p className="mt-2 font-medium">Tap &ldquo;Edit details&rdquo; to try it.</p>
+        </Spotlight>
+      )}
+
+      {tour === "done" && (
+        <div className="mt-6 rounded-xl border border-accent bg-accent-soft p-5">
+          <h2 className="font-serif text-xl font-medium">That&apos;s all there is to it</h2>
+          <p className="mt-2 text-[15px] leading-6">
+            Your change is live for the whole family. Every page has the same
+            Edit button, so you can add to anyone&apos;s page the same way. Every
+            change is kept in a history, so nothing is lost by trying.
+          </p>
+          <Link
+            href="/"
+            className="mt-4 inline-flex min-h-11 items-center rounded-full bg-accent px-5 py-2 text-sm font-medium text-accent-foreground hover:opacity-90"
+          >
+            Go to the home page
+          </Link>
+        </div>
+      )}
 
       {onboarding && !onboarding.finished && (
         <p className="mt-4 text-sm">

@@ -7,15 +7,14 @@ import {
   WELCOME_STEPS,
   firstName,
   getOnboarding,
+  isAnswered,
   isQuestionStep,
   nextStep,
   progressFor,
   type WelcomeStep,
 } from "@/lib/onboarding";
-import { SETTING_FEATURED_PERSON, getSetting } from "@/lib/settings";
 import { QuestionForm } from "../question-form";
 import {
-  FinishTourButton,
   NextLink,
   ReportProblemLink,
   SkipForNow,
@@ -43,7 +42,7 @@ export default async function WelcomeStepPage(props: PageProps<"/welcome/[step]"
   const myPage = `/people/${person.slug}`;
   const callName = person.nickname || firstName(person.name);
   const next = nextStep(step);
-  const nextHref = next ? `/welcome/${next}` : myPage;
+  const nextHref = next ? `/welcome/${next}` : "/";
   const progress = progressFor(step);
 
   let body: React.ReactNode;
@@ -57,6 +56,11 @@ export default async function WelcomeStepPage(props: PageProps<"/welcome/[step]"
           It keeps the family&apos;s stories, photos and names in one place, so
           they aren&apos;t lost. Only family members with an invite can see
           anything here.
+        </p>
+        <p>
+          It&apos;s everyone&apos;s to add to. Anyone with a login can edit any
+          page, so if you know a story, a date, or who&apos;s in a photo, you can
+          put it in yourself. Every change is kept, so nothing is lost by trying.
         </p>
         <NextLink href={nextHref}>Show me around</NextLink>
       </>
@@ -105,6 +109,7 @@ export default async function WelcomeStepPage(props: PageProps<"/welcome/[step]"
           question={step}
           personId={person.id}
           nextHref={nextHref}
+          alreadyAnswered={isAnswered(step, person)}
           initial={{
             nickname: person.nickname ?? "",
             birthDate: person.birthDate?.toISOString().slice(0, 10) ?? "",
@@ -114,60 +119,6 @@ export default async function WelcomeStepPage(props: PageProps<"/welcome/[step]"
             photoMediaId: person.photoMediaId,
           }}
         />
-      </>
-    );
-  } else if (step === "example") {
-    const featuredId = await getSetting(SETTING_FEATURED_PERSON);
-    const featured = featuredId
-      ? await prisma.person.findUnique({
-          where: { id: featuredId },
-          include: {
-            page: { select: { bodyMarkdown: true } },
-            mediaTags: {
-              where: { media: { kind: "PHOTO" } },
-              orderBy: { createdAt: "asc" },
-              take: 4,
-              select: { mediaId: true },
-            },
-            _count: { select: { mediaTags: true, albumTags: true } },
-          },
-        })
-      : null;
-    // Nothing to show off yet: go straight on.
-    if (!featured || featured.id === person.id) redirect(nextHref);
-
-    const excerpt = plainExcerpt(featured.ownWords || featured.page.bodyMarkdown, 220);
-    const coverId = featured.photoMediaId ?? featured.mediaTags[0]?.mediaId ?? null;
-    const featuredName = featured.nickname || firstName(featured.name);
-    body = (
-      <>
-        <h1 className="text-3xl font-bold tracking-tight">See a finished page</h1>
-        <p>This is what a page can look like once stories and photos are added.</p>
-        <div className="overflow-hidden rounded-lg border border-border bg-card">
-          {coverId && (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              src={`/api/media/${coverId}/thumbnail`}
-              alt={featured.name}
-              className="h-56 w-full object-cover"
-            />
-          )}
-          <div className="flex flex-col gap-2 p-4 text-base">
-            <div className="text-xl font-semibold">
-              {featured.name}
-              {featured.nickname ? <span className="font-normal text-muted"> ({featured.nickname})</span> : null}
-            </div>
-            {excerpt && <p className="italic">&ldquo;{excerpt}&rdquo;</p>}
-            <p className="text-muted">
-              {featured._count.mediaTags} photos
-              {featured._count.albumTags > 0 ? ` · ${featured._count.albumTags} albums` : ""}
-            </p>
-            <Link href={`/people/${featured.slug}`} className="font-medium text-accent hover:underline">
-              Visit {featuredName}&apos;s page
-            </Link>
-          </div>
-        </div>
-        <NextLink href={nextHref}>Next</NextLink>
       </>
     );
   } else {
@@ -191,11 +142,24 @@ export default async function WelcomeStepPage(props: PageProps<"/welcome/[step]"
             </li>
           ))}
         </ul>
+        <div className="rounded-lg border border-accent bg-accent-soft p-4 text-base">
+          <p className="font-semibold">Anyone in the family can edit</p>
+          <p className="mt-1">
+            Every page has an Edit button. Add a story, fix a date, say
+            who&apos;s in a photo. It takes about 30 seconds to learn.
+          </p>
+        </div>
         <p className="text-base">
           Stuck, or spotted a mistake? Use the &ldquo;Ask a question&rdquo; button
           at the bottom of any page.
         </p>
-        <FinishTourButton myPage={myPage} />
+        <NextLink href={`${myPage}?tour=edit`}>Show me how to edit my page</NextLink>
+        <Link
+          href="/"
+          className="inline-flex min-h-12 items-center justify-center px-2 text-base text-muted underline-offset-4 hover:underline sm:justify-start"
+        >
+          Skip, go to the home page
+        </Link>
       </>
     );
   }
@@ -206,7 +170,7 @@ export default async function WelcomeStepPage(props: PageProps<"/welcome/[step]"
         <span>
           Step {progress.step} of {progress.of}
         </span>
-        {step !== "tour" && <SkipForNow myPage={myPage} />}
+        {step !== "tour" && <SkipForNow />}
       </div>
       {body}
     </main>
@@ -235,17 +199,4 @@ function Avatar({ mediaId, name }: { mediaId: string | null; name: string }) {
       {initials}
     </div>
   );
-}
-
-/** First ~n characters of markdown as plain text, cut at a word. */
-function plainExcerpt(markdown: string | null, n: number): string {
-  if (!markdown) return "";
-  const text = markdown
-    .replace(/!\[[^\]]*\]\([^)]*\)/g, "")
-    .replace(/\[([^\]]*)\]\([^)]*\)/g, "$1")
-    .replace(/[#>*_`~-]+/g, " ")
-    .replace(/\s+/g, " ")
-    .trim();
-  if (text.length <= n) return text;
-  return text.slice(0, text.lastIndexOf(" ", n)) + "…";
 }

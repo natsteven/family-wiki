@@ -4,7 +4,6 @@ const TABS = [
   { href: "/admin/accounts", label: "Accounts" },
   { href: "/admin/feedback", label: "Questions & reports" },
   { href: "/admin/changes", label: "Page changes" },
-  { href: "/admin/settings", label: "Settings" },
 ];
 
 export function AdminTabs({ current }: { current: string }) {

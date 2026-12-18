@@ -33,7 +33,7 @@ memory, from the welcome flow), and `photoMediaId` (the page photo). Changes
 to a Person's fields or page body are logged in `PersonEdit`; welcome-flow
 progress is on `User` (`onboarding*At`, `lastLoginAt`); `Feedback` holds
 help-button submissions; `SiteSetting` is a key/value store for admin
-settings. See [onboarding.md](./onboarding.md).
+settings (none in use right now). See [onboarding.md](./onboarding.md).
 
 `AuthToken` holds single-use invite/reset links (hashed) for a User;
 `User.sessionVersion` is bumped on password change/reset to sign out other

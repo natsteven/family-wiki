@@ -8,8 +8,8 @@ import { OPEN_FEEDBACK_EVENT } from "@/app/feedback-button";
 export const bigButtonClass =
   "inline-flex min-h-12 w-full items-center justify-center rounded-md bg-accent px-6 py-3 text-lg font-medium text-accent-foreground transition-opacity hover:opacity-90 disabled:opacity-50 sm:w-auto";
 
-/** The quiet "Skip for now" link: marks the tour dismissed, goes to their page. */
-export function SkipForNow({ myPage }: { myPage: string }) {
+/** The quiet "Skip for now" link: marks the tour dismissed, goes home. */
+export function SkipForNow() {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   return (
@@ -23,7 +23,7 @@ export function SkipForNow({ myPage }: { myPage: string }) {
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ action: "dismiss" }),
         });
-        router.push(myPage);
+        router.push("/");
         router.refresh();
       }}
       className="min-h-12 px-2 text-base text-muted underline-offset-4 hover:underline"
@@ -56,23 +56,6 @@ export function ReportProblemLink({ pageName }: { pageName: string }) {
       className="text-base text-accent underline-offset-4 hover:underline"
     >
       Something&apos;s not right? Let us know.
-    </button>
-  );
-}
-
-/** Last screen's button: finishes if all answered (server decides) and goes to their page. */
-export function FinishTourButton({ myPage }: { myPage: string }) {
-  const router = useRouter();
-  return (
-    <button
-      type="button"
-      className={bigButtonClass}
-      onClick={() => {
-        router.push(myPage);
-        router.refresh();
-      }}
-    >
-      Take me to my page
     </button>
   );
 }

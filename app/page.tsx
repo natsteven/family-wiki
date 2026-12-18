@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { prisma } from "@/lib/db";
-import { getAdminSession } from "@/lib/auth";
+import { auth } from "@/lib/auth";
 import { formatDate } from "@/lib/format";
 import { sectionTitleClass, textLinkClass } from "@/lib/ui";
 
@@ -24,9 +24,12 @@ export default async function Home() {
   ]);
   // Admins see pending "forgot password" requests here, since there's no
   // email to tell them.
-  const resetRequestCount = (await getAdminSession())
-    ? await prisma.user.count({ where: { passwordResetRequestedAt: { not: null } } })
-    : 0;
+  const session = await auth();
+  const resetRequestCount =
+    session?.user?.role === "ADMIN"
+      ? await prisma.user.count({ where: { passwordResetRequestedAt: { not: null } } })
+      : 0;
+  const myPageSlug = session?.user?.personSlug;
 
   return (
     <main className="mx-auto w-full max-w-5xl px-4 pb-12 pt-8 sm:px-8 sm:pt-14">
@@ -62,6 +65,22 @@ export default async function Home() {
             >
               Browse photos
             </Link>
+          </div>
+          <div className="mt-6 max-w-md rounded-xl border border-border bg-card p-4 text-sm leading-6">
+            <p className="font-medium">This site is everyone&apos;s to add to</p>
+            <p className="mt-1 text-muted">
+              Anyone in the family with a login can add or change people,
+              stories and photos, using the Edit button on any page. Every change
+              is kept in a history, so nothing is lost by trying.
+            </p>
+            {myPageSlug && (
+              <Link
+                href={`/people/${myPageSlug}?tour=edit`}
+                className={`${textLinkClass} mt-2 inline-block`}
+              >
+                Show me how to edit my page
+              </Link>
+            )}
           </div>
         </div>
 

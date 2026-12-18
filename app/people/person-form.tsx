@@ -39,6 +39,8 @@ interface PersonFormProps {
   existingRelations?: ExistingRelation[];
   /** Only admins can delete people; the API enforces this too. */
   canDelete?: boolean;
+  /** In the edit walkthrough: highlight Save, then show the closing note. */
+  walkthrough?: boolean;
 }
 
 export function PersonForm({
@@ -52,6 +54,7 @@ export function PersonForm({
   initialBirthDate = "",
   initialDeathDate = "",
   initialBodyMarkdown = "",
+  walkthrough = false,
   otherPeople = [],
   existingRelations = [],
   canDelete = false,
@@ -108,7 +111,7 @@ export function PersonForm({
     }
 
     const person = await res.json();
-    router.push(`/people/${person.slug}`);
+    router.push(`/people/${person.slug}${walkthrough ? "?tour=done" : ""}`);
     router.refresh();
   }
 
@@ -265,7 +268,11 @@ export function PersonForm({
           />
         </div>
         {error && <p className={errorTextClass}>{error}</p>}
-        <button type="submit" disabled={submitting} className={`${buttonClass} self-start`}>
+        <button
+          type="submit"
+          disabled={submitting}
+          className={`${buttonClass} self-start ${walkthrough ? "ring-4 ring-accent/40 ring-offset-2 ring-offset-background" : ""}`}
+        >
           {submitting ? "Saving..." : "Save"}
         </button>
       </form>

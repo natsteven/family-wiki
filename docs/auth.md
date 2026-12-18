@@ -61,7 +61,7 @@ invite and storage.
   `/api/pages/[slug]`, `/api/albums/[slug]`) returns 403 for members. The
   person form hides its delete button for members too.
 - Everything under `/admin/*` and `/api/admin/*`: accounts and invite
-  links, feedback, the change log and undo, settings (use
+  links, feedback, the change log and undo (use
   `getAdminSession()` from `lib/auth.ts`; see [onboarding.md](./onboarding.md)).
 
 Everything else is still open to any signed-in member: creating and editing
