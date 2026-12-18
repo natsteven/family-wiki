@@ -1,11 +1,11 @@
 import { NextResponse } from "next/server";
-import { readFile } from "node:fs/promises";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { mediaFilePath } from "@/lib/storage";
+import { serveFile } from "@/lib/serve-file";
 
 export async function GET(
-  _request: Request,
+  request: Request,
   ctx: RouteContext<"/api/media/[id]/full">,
 ) {
   const session = await auth();
@@ -19,12 +19,8 @@ export async function GET(
     return NextResponse.json({ error: "Not found" }, { status: 404 });
   }
 
-  const buffer = await readFile(mediaFilePath(media.storedPath));
-  return new NextResponse(new Uint8Array(buffer), {
-    headers: {
-      "Content-Type": media.mimeType,
-      "Cache-Control": "private, max-age=86400",
-      "Content-Length": String(media.sizeBytes),
-    },
+  return serveFile(request, mediaFilePath(media.storedPath), {
+    "Content-Type": media.mimeType,
+    "Cache-Control": "private, max-age=86400",
   });
 }

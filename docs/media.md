@@ -43,6 +43,20 @@ BMP) aren't in the upload allowlist at all — the bulk importer
 `sips` before calling `saveMediaFile`, so they land as ordinary `PHOTO`
 media. There's no in-app upload path for them.
 
+## Files are streamed, with Range support
+
+`/api/media/[id]/full` and `/download` go through `serveFile()` in
+`lib/serve-file.ts`, which streams from disk and answers a single
+`Range: bytes=…` with `206 Partial Content`. Never `readFile()` a media file
+into a response: interview audio is 90-150 MB, browsers request audio and
+video repeatedly and in pieces, and buffering whole files (twice, with the
+`Uint8Array` copy) pushed the production server to ~6 GB and got it
+OOM-killed on telly (8 GB) with a couple of visitors. Safari also refuses to
+play audio/video from a server without range support. `<video>`/`<audio>`
+in the grids use `preload="metadata"` so a page full of them only fetches
+headers until someone presses play. The thumbnail route still reads whole
+files, which is fine for its small `.webp` thumbnails.
+
 ## Thumbnails only exist for PHOTO kind
 
 Only images get a `.thumb.webp` generated via `sharp` (400x400,

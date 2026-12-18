@@ -55,6 +55,7 @@ export default async function GalleryPage() {
             ) : item.kind === "VIDEO" ? (
               <video
                 src={`/api/media/${item.id}/full`}
+                preload="metadata"
                 controls
                 className="print aspect-square w-full bg-black object-contain"
               />
@@ -62,6 +63,7 @@ export default async function GalleryPage() {
               <div className="print flex aspect-square w-full items-center justify-center p-2">
                 <audio
                   src={`/api/media/${item.id}/full`}
+                  preload="metadata"
                   controls
                   className="w-full"
                 />
