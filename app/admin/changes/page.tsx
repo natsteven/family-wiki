@@ -48,7 +48,7 @@ export default async function AdminChangesPage() {
         <p className="mt-8 text-sm text-muted">No changes yet.</p>
       ) : (
         <div className="mt-6 overflow-x-auto">
-          <table className="w-full text-left text-sm">
+          <table className="stack-table w-full text-left text-sm">
             <thead className="border-b border-border text-muted">
               <tr>
                 <th className="py-2 pr-4 font-medium">When</th>
@@ -64,19 +64,19 @@ export default async function AdminChangesPage() {
               {edits.map((e) => (
                 <tr key={e.id} className="border-b border-border align-top">
                   <td className="whitespace-nowrap py-2 pr-4 text-muted">{e.createdAt.toLocaleString()}</td>
-                  <td className="py-2 pr-4">
+                  <td data-label="Page" className="py-2 pr-4">
                     <Link href={`/people/${e.person.slug}`} className="hover:underline">
                       {e.person.name}
                     </Link>
                   </td>
-                  <td className="py-2 pr-4">{FIELD_LABELS[e.field as PersonEditField] ?? e.field}</td>
-                  <td className="max-w-xs whitespace-pre-line break-words py-2 pr-4">{show(e.field, e.oldValue)}</td>
-                  <td className="max-w-xs whitespace-pre-line break-words py-2 pr-4">{show(e.field, e.newValue)}</td>
-                  <td className="py-2 pr-4 text-muted">
+                  <td data-label="Field" className="py-2 pr-4">{FIELD_LABELS[e.field as PersonEditField] ?? e.field}</td>
+                  <td data-label="Before" className="max-w-xs whitespace-pre-line break-words py-2 pr-4">{show(e.field, e.oldValue)}</td>
+                  <td data-label="After" className="max-w-xs whitespace-pre-line break-words py-2 pr-4">{show(e.field, e.newValue)}</td>
+                  <td data-label="By" className="py-2 pr-4 text-muted">
                     {e.editor?.name ?? "Deleted user"}
                     <div className="text-xs">via {SOURCE_LABELS[e.source] ?? e.source}</div>
                   </td>
-                  <td className="py-2">
+                  <td className="pt-2 md:py-2">
                     <UndoButton editId={e.id} />
                   </td>
                 </tr>

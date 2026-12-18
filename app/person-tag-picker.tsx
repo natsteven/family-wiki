@@ -67,7 +67,7 @@ export function PersonTagPicker({ tagEndpoint, excludeIds }: PersonTagPickerProp
       <button
         type="submit"
         disabled={submitting}
-        className={`${secondaryButtonClass} px-2 py-1 text-xs`}
+        className={`${secondaryButtonClass} shrink-0 whitespace-nowrap px-2 py-1 text-xs`}
       >
         + Tag
       </button>

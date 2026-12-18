@@ -19,6 +19,16 @@ function isPublic(pathname: string) {
 
 export async function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
+  if (pathname === "/login") {
+    // Already signed in (e.g. a bookmark, or the back button): go on.
+    const session = await auth();
+    if (session?.user) {
+      const next = request.nextUrl.searchParams.get("callbackUrl");
+      const safe = next && next.startsWith("/") && !next.startsWith("//") && !next.startsWith("/\\") ? next : "/";
+      return NextResponse.redirect(new URL(safe, request.url));
+    }
+    return NextResponse.next();
+  }
   if (isPublic(pathname)) return NextResponse.next();
 
   const session = await auth();

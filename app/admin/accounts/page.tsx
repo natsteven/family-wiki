@@ -73,7 +73,7 @@ export default async function AdminAccountsPage() {
         </section>
       )}
       <div className="mt-6 overflow-x-auto">
-        <table className="w-full text-left text-sm">
+        <table className="stack-table w-full text-left text-sm">
           <thead className="border-b border-border text-muted">
             <tr>
               <th className="py-2 pr-4 font-medium">Name</th>
@@ -89,7 +89,7 @@ export default async function AdminAccountsPage() {
               const pending = u.authTokens[0];
               return (
                 <tr key={u.id} className="border-b border-border align-top">
-                  <td className="py-2 pr-4">
+                  <td className="py-2 pr-4 font-medium md:font-normal">
                     {u.person ? (
                       <a href={`/people/${u.person.slug}`} className="hover:underline">
                         {u.name}
@@ -101,10 +101,10 @@ export default async function AdminAccountsPage() {
                       <span className="ml-2 text-xs text-muted">admin</span>
                     )}
                   </td>
-                  <td className="py-2 pr-4 text-muted">
+                  <td data-label="Email" className="py-2 pr-4 text-muted">
                     {isPlaceholderEmail(u.email) ? "—" : u.email}
                   </td>
-                  <td className="py-2 pr-4">
+                  <td data-label="Status" className="py-2 pr-4">
                     {u.passwordHash ? "Active" : "Not claimed"}
                     {u.passwordResetRequestedAt && (
                       <div className="text-xs font-medium text-accent">
@@ -118,17 +118,17 @@ export default async function AdminAccountsPage() {
                       </div>
                     )}
                   </td>
-                  <td className="py-2 pr-4 text-muted">
+                  <td data-label="Last signed in" className="py-2 pr-4 text-muted">
                     {u.lastLoginAt ? u.lastLoginAt.toLocaleDateString() : "Never"}
                   </td>
-                  <td className="py-2 pr-4 text-muted">
+                  <td data-label="Finished welcome" className="py-2 pr-4 text-muted">
                     {!u.person
                       ? "—"
                       : u.onboardingFinishedAt
                         ? u.onboardingFinishedAt.toLocaleDateString()
                         : "Not yet"}
                   </td>
-                  <td className="py-2">
+                  <td className="pt-2 md:py-2">
                     <LinkButton
                       userId={u.id}
                       label={u.passwordHash ? "Make reset link" : "Make invite link"}

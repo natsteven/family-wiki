@@ -80,9 +80,11 @@ export function FeedbackButton() {
           setError(null);
           setOpen(true);
         }}
-        className="fixed bottom-4 right-4 z-20 rounded-full border border-border bg-card px-4 py-3 text-sm font-medium shadow-md transition-colors hover:bg-background"
+        aria-label="Ask a question or report a concern"
+        className="fixed bottom-[calc(var(--tabbar-h)+env(safe-area-inset-bottom)+0.75rem)] right-4 z-20 rounded-full border border-border bg-card px-4 py-3 text-sm font-medium shadow-md transition-colors hover:bg-background md:bottom-4"
       >
-        Ask a question / report a concern
+        <span className="md:hidden">Ask a question</span>
+        <span className="hidden md:inline">Ask a question / report a concern</span>
       </button>
 
       <dialog

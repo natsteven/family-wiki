@@ -181,8 +181,8 @@ export function PersonForm({
             className={`${inputClass} mt-1`}
           />
         </div>
-        <div className="flex gap-4">
-          <div>
+        <div className="grid grid-cols-1 gap-4 min-[400px]:grid-cols-2">
+          <div className="min-w-0">
             <label htmlFor="birthDate" className={labelClass}>
               Birth date
             </label>
@@ -191,10 +191,10 @@ export function PersonForm({
               type="date"
               value={birthDate}
               onChange={(e) => setBirthDate(e.target.value)}
-              className={`${inputClass} mt-1`}
+              className={`${inputClass} mt-1 min-w-0`}
             />
           </div>
-          <div>
+          <div className="min-w-0">
             <label htmlFor="deathDate" className={labelClass}>
               Death date
             </label>
@@ -203,7 +203,7 @@ export function PersonForm({
               type="date"
               value={deathDate}
               onChange={(e) => setDeathDate(e.target.value)}
-              className={`${inputClass} mt-1`}
+              className={`${inputClass} mt-1 min-w-0`}
             />
           </div>
         </div>

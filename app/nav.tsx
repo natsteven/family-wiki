@@ -28,7 +28,8 @@ export function Nav() {
   const account = session?.user ? (
     <button
       onClick={() => signOut({ callbackUrl: "/" })}
-      className="rounded-full px-3 py-1.5 text-sm text-muted transition-colors hover:bg-card hover:text-foreground"
+      // Hidden on phones to keep the header on one line; /account has it.
+      className="hidden rounded-full px-3 py-1.5 text-sm text-muted transition-colors hover:bg-card hover:text-foreground md:inline-block"
       title={`Signed in as ${session.user.name}`}
     >
       Sign out
@@ -48,7 +49,7 @@ export function Nav() {
         <div className="mx-auto flex h-14 max-w-5xl items-center gap-8 px-4 sm:px-8">
           <Link
             href="/"
-            className="font-serif text-xl font-medium tracking-tight"
+            className="shrink-0 whitespace-nowrap font-serif text-xl font-medium tracking-tight"
           >
             Family Wiki
           </Link>

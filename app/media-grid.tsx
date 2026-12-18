@@ -64,7 +64,7 @@ function MediaGridInner({ items }: { items: MediaGridItem[] }) {
             </a>
           )}
           {item.title && (
-            <div className="truncate pt-2 text-xs text-muted">{item.title}</div>
+            <div className="line-clamp-2 pt-2 text-xs text-muted" title={item.title ?? undefined}>{item.title}</div>
           )}
         </div>
       ))}

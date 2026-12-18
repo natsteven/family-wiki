@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { auth } from "@/lib/auth";
 import { PasswordForm } from "./password-form";
+import { SignOutButton } from "./sign-out-button";
 
 export default async function AccountPage() {
   const session = await auth();
@@ -15,6 +16,9 @@ export default async function AccountPage() {
       <h2 className="mt-8 text-lg font-semibold">Change password</h2>
       <div className="mt-4">
         <PasswordForm />
+      </div>
+      <div className="mt-10 border-t border-border pt-6">
+        <SignOutButton />
       </div>
     </main>
   );

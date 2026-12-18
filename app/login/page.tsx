@@ -3,7 +3,7 @@
 import { useState, Suspense } from "react";
 import { useHydrated } from "@/app/use-hydrated";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { signIn } from "next-auth/react";
 import { inputClass, labelClass, textLinkClass, buttonClass, errorTextClass } from "@/lib/ui";
 import { PasswordInput } from "@/app/password-input";
@@ -18,7 +18,6 @@ function safeCallbackUrl(raw: string | null): string {
 }
 
 function LoginForm() {
-  const router = useRouter();
   const searchParams = useSearchParams();
   const callbackUrl = safeCallbackUrl(searchParams.get("callbackUrl"));
 
@@ -55,8 +54,9 @@ function LoginForm() {
       return;
     }
 
-    router.push(callbackUrl);
-    router.refresh();
+    // A full page load, so the new session is used everywhere at once.
+    // (router.push + router.refresh left people sitting on /login.)
+    window.location.assign(callbackUrl);
   }
 
   return (
