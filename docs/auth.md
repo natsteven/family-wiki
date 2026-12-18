@@ -113,6 +113,16 @@ shows that instead of silently reloading.
 
 ## Reverse proxy origin handling
 
+`useSecureCookies` in `lib/auth.ts` is set from `NODE_ENV`: `next start`
+(production, only reachable through the https tunnel) always uses the
+`__Secure-`/`__Host-` cookie names, and `next dev` never does. Don't let
+Auth.js guess from the request URL: the auth route sees the forwarded
+https origin (below) but `proxy.ts` sees `http://127.0.0.1`, so they
+disagree about the cookie name and signed-in users bounce back to `/login`.
+A consequence: the production server can't be signed into over plain http
+from another machine (http://localhost still works in browsers).
+
+
 `app/api/auth/[...nextauth]/route.ts` rewrites the incoming `NextRequest`'s
 URL using `X-Forwarded-Host` / `X-Forwarded-Proto` before handing off to
 NextAuth's handlers. This exists because `next dev`/`next start` don't

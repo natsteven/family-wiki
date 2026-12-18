@@ -20,6 +20,13 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
   session: { strategy: "jwt" },
   pages: { signIn: "/login" },
   trustHost: true,
+  // The production server is only reached through the Cloudflare Tunnel
+  // (https), but it sees plain http on 127.0.0.1. Left to guess, Auth.js sets
+  // "__Secure-" cookies from the auth route (which rebuilds the https origin
+  // from forwarded headers) but looks for unprefixed ones in proxy.ts, so
+  // every page bounced back to /login after signing in. Fix the choice here.
+  // `next dev` stays on plain cookies so http LAN/Tailscale access works.
+  useSecureCookies: process.env.NODE_ENV === "production",
   providers: [
     Credentials({
       credentials: {
