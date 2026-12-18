@@ -48,7 +48,7 @@ function LoginForm() {
 
   return (
     <main className="mx-auto w-full max-w-sm px-4 py-16 sm:px-0">
-      <h1 className="text-2xl font-bold tracking-tight">Sign in</h1>
+      <h1 className="font-serif text-3xl font-medium leading-tight tracking-tight sm:text-4xl">Sign in</h1>
       <form onSubmit={handleSubmit} className="mt-6 flex flex-col gap-4">
         <div>
           <label htmlFor="email" className={labelClass}>

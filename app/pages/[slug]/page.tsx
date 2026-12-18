@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import ReactMarkdown from "react-markdown";
-import remarkGfm from "remark-gfm";
+import { Contents, Prose } from "@/app/prose";
+import { formatDate } from "@/lib/format";
 import { prisma } from "@/lib/db";
 import { PersonTagPicker } from "@/app/person-tag-picker";
 
@@ -27,9 +27,9 @@ export default async function PageViewPage(
   }
 
   return (
-    <main className="mx-auto w-full max-w-3xl px-4 py-10 sm:px-8">
-      <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold tracking-tight">{page.title}</h1>
+    <main className="mx-auto w-full max-w-3xl px-4 pb-12 pt-6 sm:px-8 sm:pt-10">
+      <div className="flex items-center justify-between gap-4">
+        <h1 className="font-serif text-3xl font-medium leading-tight tracking-tight sm:text-4xl">{page.title}</h1>
         <Link
           href={`/pages/${page.slug}/edit`}
           className="text-sm text-accent hover:underline"
@@ -38,16 +38,17 @@ export default async function PageViewPage(
         </Link>
       </div>
       <p className="mt-1 text-sm text-muted">
-        By {page.author.name} — updated {page.updatedAt.toLocaleDateString()}
+        By {page.author.name}, updated {formatDate(page.updatedAt)}
       </p>
-      <article className="mt-6 space-y-4 text-[15px] leading-7 [&_a]:text-accent [&_a]:hover:underline [&_h1]:text-xl [&_h1]:font-bold [&_h2]:text-lg [&_h2]:font-semibold [&_li]:ml-5 [&_li]:list-disc [&_strong]:font-semibold">
-        <ReactMarkdown remarkPlugins={[remarkGfm]}>
-          {page.bodyMarkdown}
-        </ReactMarkdown>
+      <div className="mt-6">
+        <Contents markdown={page.bodyMarkdown} />
+      </div>
+      <article className="mt-6">
+        <Prose markdown={page.bodyMarkdown} />
       </article>
 
       <section className="mt-10 border-t border-border pt-6">
-        <h2 className="text-sm font-semibold uppercase tracking-wide text-muted">
+        <h2 className="text-sm font-medium text-muted">
           Tagged people
         </h2>
         <div className="mt-3 flex flex-wrap items-center gap-2">
@@ -55,7 +56,7 @@ export default async function PageViewPage(
             <Link
               key={tag.id}
               href={`/people/${tag.person.slug}`}
-              className="rounded-full border border-border px-3 py-1 text-sm hover:border-accent hover:text-accent"
+              className="rounded-full border border-border bg-card px-3 py-1.5 text-sm hover:border-accent hover:text-accent"
             >
               {tag.person.name}
             </Link>

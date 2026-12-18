@@ -68,18 +68,18 @@ export function PagesBrowser({ pages }: { pages: PageListItem[] }) {
       <div className="mt-4 space-y-6">
         {groups.map((group) => (
           <div key={group.surname}>
-            <h2 className="px-1 text-xs font-semibold uppercase tracking-wide text-muted">
+            <h2 className="px-1 font-serif text-xl text-muted">
               {group.surname}
             </h2>
-            <ul className="mt-2 divide-y divide-border rounded-lg border border-border bg-card">
+            <ul className="mt-1 divide-y divide-border border-y border-border">
               {group.items.map((page) => (
-                <li key={page.id} className="px-4 py-3 text-sm">
-                  <Link href={page.href} className="font-medium hover:underline">
-                    {page.title}
+                <li key={page.id}>
+                  <Link href={page.href} className="flex items-baseline justify-between gap-3 py-3 hover:text-accent">
+                    <span className="font-serif text-lg leading-snug">{page.title}</span>
+                    {!page.isSelfAuthored && (
+                      <span className="shrink-0 text-xs text-muted">by {page.authorName}</span>
+                    )}
                   </Link>
-                  {!page.isSelfAuthored && (
-                    <span className="text-muted"> — by {page.authorName}</span>
-                  )}
                 </li>
               ))}
             </ul>

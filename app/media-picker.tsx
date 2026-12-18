@@ -60,7 +60,7 @@ export function MediaPicker({
 
   return (
     <div className="rounded-lg border border-border bg-card p-3">
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between gap-4">
         <span className="text-sm font-medium">Add media to album</span>
         <button
           type="button"
