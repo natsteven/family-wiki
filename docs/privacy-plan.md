@@ -41,6 +41,13 @@ see each item by default.
 
 ## Visibility levels and the default
 
+**This is the direction, not a finished design** (Nat, 2026-12-21: "we'll
+kind of figure it out from there"). Each item defaults to Extended family;
+the owner can narrow it to Immediate family, just themselves, or specific
+people they pick, and the picker always shows who will have access under
+the current choice. The exact defaults get tuned by looking at those lists
+once there's something to try.
+
 | Level | Who can see it |
 |---|---|
 | Only me | The owner. Admins too (the label says "Only you and the site admins"). |
@@ -112,7 +119,10 @@ Everything comes from the PARENT_OF and SPOUSE_OF links already used by
   people.
 
 **Still open:**
-1. **Cousins' and grandchildren's spouses** (a cousin's husband, a
+1. **Is "Everyone" a choice members get?** Nat listed it once as a
+   choice and left it out the second time. It's needed either way for
+   existing content during the changeover. [Offer it, below the others.]
+2. **Cousins' and grandchildren's spouses** (a cousin's husband, a
    granddaughter's wife). Not covered by the answers so far. [Leave them
    out for now. The owner can always widen an item.]
 
