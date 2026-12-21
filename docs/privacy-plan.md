@@ -3,25 +3,30 @@
 Status: proposal, 2026-12-21. Nothing here is built yet. Today every
 signed-in member can see and edit everything (see [auth.md](./auth.md)).
 
-**The outer gate is the login itself.** Nobody gets in without a personal
-sign-in link from Nat, and Nat can revoke an account at any time. This plan
-is about what happens inside: which of the people who do have a login can
-see each item by default.
+**Who decides what:**
+- **Nat decides who is on the wiki at all.** Nobody gets in without a
+  personal sign-in link from Nat, and Nat can revoke an account at any
+  time.
+- **Each person decides who sees what they make.** The pages and photos
+  they add follow the rules below, and they can change the setting.
+
+This plan is about the second part.
 
 ## Summary
 
 - Every photo, video, recording and page gets a **visibility level**. A new
   upload defaults to **Extended family**: the uploader's close family plus
-  grandparents, grandchildren, aunts and uncles (and their spouses), first
-  cousins and their children, and nieces and nephews. The other choices
+  grandparents, grandchildren, aunts and uncles, first cousins and their
+  children, and nieces and nephews, each with their spouse or partner. The other choices
   are **Immediate family**, **Only me**, **Everyone** (all logins) and
   **Specific people**. Whichever is picked, the form shows the actual list
   of people who'll have access.
 - Who counts as family is **worked out from the tree** at the moment
   someone looks, so fixing the tree fixes access. It is never stored per
   photo.
-- Divorce doesn't take anyone out: an ex-spouse keeps the access a spouse
-  in that position would have.
+- **Spouses and partners go wherever their partner goes.** If someone is in
+  a circle, so is their spouse or partner. Divorce doesn't take anyone
+  out: an ex-spouse keeps the access a spouse in that position would have.
 - **No maternal/paternal setting.** Measuring Extended family from each
   item's anchor already keeps the two sides apart. Nat's maternal cousins
   and paternal cousins aren't in each other's extended family, so by
@@ -51,8 +56,8 @@ once there's something to try.
 | Level | Who can see it |
 |---|---|
 | Only me | The owner. Admins too (the label says "Only you and the site admins"). |
-| Immediate family | The owner, their spouse (or ex-spouse), parents, siblings (including half-siblings) and children. |
-| **Extended family** (default) | Immediate family, plus grandparents, grandchildren, aunts and uncles and their spouses, first cousins, first cousins' children, and nieces and nephews. |
+| Immediate family | The owner, their parents, siblings (including half-siblings) and children, and the spouse or partner of each of them. |
+| **Extended family** (default) | Immediate family, plus grandparents, grandchildren, aunts and uncles, first cousins, first cousins' children, and nieces and nephews, and the spouse or partner of each of them. |
 | Everyone | Everyone with a login. This is how things work today. Used for existing content during the changeover, and for things meant for everyone (Alison's interview, say). |
 | Specific people | A list the owner picks by name. Useful for, say, a photo only the siblings should see. |
 
@@ -89,22 +94,26 @@ Everything comes from the PARENT_OF and SPOUSE_OF links already used by
 | Spouse | SPOUSE_OF or EX_SPOUSE_OF |
 | Siblings | other children of A's parents (one shared parent is enough) |
 | Grandparents, grandchildren | two PARENT_OF steps |
-| Aunts and uncles | other children of A's grandparents, plus their spouses and ex-spouses |
+| Aunts and uncles | other children of A's grandparents |
 | First cousins | children of those aunts and uncles |
 | Nieces and nephews | children of A's siblings |
 | First cousins' children | children of those first cousins |
 
 - **Immediate** is the first three rows. **Extended** adds the last five.
+- **Then add partners.** Every spouse or partner (SPOUSE_OF or
+  EX_SPOUSE_OF) of anyone in the circle joins that same circle: a
+  sister-in-law is in Immediate, a cousin's husband or a granddaughter's
+  wife is in Extended. Only the partner is added, not the partner's own
+  family.
   It reaches two generations up and two down (grandparents to
   grandchildren), sideways to aunts, uncles, cousins, nieces and nephews,
   and down one more from the cousins. It stops there. Parents' cousins
   (great-aunts' children) are **not** included; they aren't on the tree
   today anyway.
-- **Exes stay in.** A divorced relative keeps the access the marriage gave
+- **Exes stay in.** A divorced partner keeps the access the marriage gave
   them: an anchor's ex is in Immediate, an aunt's ex-husband (Rodney, say)
-  is in Extended. Only the ex themselves is included, not their own
-  family. This differs on purpose from the tree *drawing*, which doesn't
-  merge an ex's family in.
+  is in Extended. This differs on purpose from the tree *drawing*, which
+  doesn't merge an ex's family in.
 - A viewer sees the item if their linked Person is in the right circle.
   Members with no linked Person see only Everyone content, their own
   uploads, and items they're named on as Specific people.
@@ -112,19 +121,19 @@ Everything comes from the PARENT_OF and SPOUSE_OF links already used by
   enough to compute every time with nothing cached.
 
 **Decided by Nat (2026-12-21):**
-- Extended includes nieces and nephews, aunts' and uncles' spouses, and
-  first cousins' children. It stops there; parents' cousins are out.
-- Ex-spouses are not removed.
+- Extended includes nieces and nephews and first cousins' children. It
+  stops there; parents' cousins are out.
+- Spouses and partners are in whatever circle their partner is in. Ex-spouses
+  are not removed.
+- Nat decides who gets a login; each person decides who sees what they
+  make.
 - Members can choose Immediate, Extended, Everyone, Only me or specific
   people.
 
 **Still open:**
-1. **Is "Everyone" a choice members get?** Nat listed it once as a
+- **Is "Everyone" a choice members get?** Nat listed it once as a
    choice and left it out the second time. It's needed either way for
    existing content during the changeover. [Offer it, below the others.]
-2. **Cousins' and grandchildren's spouses** (a cousin's husband, a
-   granddaughter's wife). Not covered by the answers so far. [Leave them
-   out for now. The owner can always widen an item.]
 
 **Gaps in the tree mean less access, never more.** If a link is missing,
 someone simply doesn't see an item. Admins fix that by fixing the tree
