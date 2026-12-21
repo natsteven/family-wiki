@@ -26,7 +26,7 @@ code already shows:
 - [docs/family-tree.md](./docs/family-tree.md) — whose tree `/people` shows,
   who's included (and why one side's cousins don't see the other side), layout
 - [docs/privacy-plan.md](./docs/privacy-plan.md) — PROPOSAL (not built):
-  who can see photos and pages, view vs edit, maternal/paternal sides
+  who can see photos and pages (levels measured from an anchor person), view vs edit
 - [docs/interviews.md](./docs/interviews.md) — extracting Voice Memos
   transcripts, labelling speakers and writing summaries in a session
 

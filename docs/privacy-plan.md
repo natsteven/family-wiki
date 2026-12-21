@@ -15,12 +15,10 @@ signed-in member can see and edit everything (see [auth.md](./auth.md)).
   photo.
 - Divorce doesn't take anyone out: an ex-spouse keeps the access a spouse
   in that position would have.
-- Each item also has a **side**: Paternal, Maternal or Both. Relatives who
-  are only on the father's side see only Paternal and Both items, and
-  likewise for the mother's side. Close family (parents, siblings,
-  children, grandchildren, nieces and nephews) see every side. **Open
-  question:** whether to store a side on each item at all (see that
-  section).
+- **No maternal/paternal setting.** Measuring Extended family from each
+  item's anchor already keeps the two sides apart. Nat's maternal cousins
+  and paternal cousins aren't in each other's extended family, so by
+  default neither sees the other's items.
 - **Seeing and editing stay separate.** Anyone who can see an item can still
   edit its caption, text and tags, as now. Only its **owner** (or an admin)
   can change who sees it. An edit, a new tag or a tree change made by
@@ -40,7 +38,7 @@ signed-in member can see and edit everything (see [auth.md](./auth.md)).
 |---|---|
 | Only me | The owner. Admins too (the label says "Only you and the site admins"). |
 | Immediate family | The owner, their spouse (or ex-spouse), parents, siblings (including half-siblings) and children. |
-| **Extended family** (default) | Immediate family, plus grandparents, grandchildren, aunts and uncles and their spouses, first cousins, and nieces and nephews, subject to the side rule. |
+| **Extended family** (default) | Immediate family, plus grandparents, grandchildren, aunts and uncles and their spouses, first cousins, and nieces and nephews. |
 | Whole family | Everyone with a login. This is how things work today. Used for existing content during the changeover, and for things meant for everyone (Alison's interview, say). Probably owner- or admin-chosen only. |
 
 The default is set on upload and can be changed later by the owner (see
@@ -106,67 +104,27 @@ aunts' and uncles' spouses are in Extended; ex-spouses are not removed.
 someone simply doesn't see an item. Admins fix that by fixing the tree
 (see "Admin overrides").
 
-## Maternal and paternal separation
+## Why there's no maternal/paternal setting
 
-Every relative in A's circle gets a side label:
+An earlier draft gave each item a side (Paternal, Maternal or Both). That's
+been dropped (Nat, 2026-12-21). The point was that one side of someone's
+family shouldn't see the other side's things. The anchor already does that.
 
-- **Paternal:** reached through A's father (paternal grandparents, father's
-  siblings, their children).
-- **Maternal:** reached through A's mother.
-- **Close:** parents, siblings, spouse or ex-spouse, children,
-  grandchildren, nieces and nephews. They see every side.
+**Example:**
+- Nat's maternal cousin John Greenwood uploads a photo. It's measured from
+  John, so it reaches John's grandparents, aunts, uncles and cousins.
+- That includes Nat, but not Nat's Steven cousins, who aren't related to
+  John.
+- The same works in reverse for the Steven cousins' uploads.
 
-Every item gets a **side**: Paternal, Maternal or Both. A viewer sees it
-when the level lets them in AND (their label is Close, OR the item is Both,
-OR the item matches their side).
+Only people related to both sides see across: Nat and Nat's siblings and
+parents. That's because the two families genuinely meet in them.
 
-**Example.** Nat uploads a photo of his Steven grandparents and marks it
-Paternal:
-- His Steven cousins see it.
-- His Greenwood cousins don't.
-- His parents and siblings do.
-
-**How an item's side is set:**
-- **On upload,** it's suggested from the tags. If everyone tagged sits on
-  one side of the anchor, that side is suggested; otherwise Both. The owner
-  confirms it with one tap.
-- **After that, it's stored.** Later tags added by other people don't
-  change it. Recomputing it from tags would let anyone who can tag flip
-  which side sees an item.
-- **Untagged uploads** default to Both. For an archive photo, the upload
-  form asks "Which side of the family is this?", with Both preselected.
-
-**Open question: store a side, or work it out from tags?** Nat questioned
-whether items need a maternal/paternal tag at all. Three options:
-
-- **A. Stored side (as above).** The owner confirms the side on upload.
-  - For: predictable. Nobody else's edit changes who sees the item.
-  - Against: one more thing to set on every upload, and untagged archive
-    photos need a side chosen by hand during the review.
-- **B. No stored side; work it out from who's tagged, each time someone
-  looks.** The side follows whoever is tagged in the item, so tagging only
-  Steven relatives makes it Paternal, and tagging people from both sides
-  makes it Both.
-  - For: nothing extra to set, and the side always matches the tags.
-  - Against: tags become a privacy control that anyone who can see the
-    item can change. Tagging one maternal relative in a paternal photo
-    opens it to the whole maternal side. Untagged items are Both, so
-    the archive is open to both sides until it's tagged. If B is chosen,
-    tag edits that would widen an item should need the owner's OK, or at
-    least show up in the owner's notifications.
-- **C. No side rule at all.** Extended family is just the circle, both
-  sides. Simplest, but a maternal cousin sees photos of the paternal
-  grandparents.
-
-[No recommendation yet; this needs Nat's call. A is the safest. B is the
-least work for uploaders.]
-
-**Where the side rule applies.** Only at the Extended level. Immediate and
-Only me are already inside close family. Whole family ignores sides.
-
-**Half-relatives** follow the parent they're reached through. A half-sibling
-through the father is Close anyway, being a sibling. A half-uncle on the
-father's side is Paternal.
+**One case to watch:** Nat's own uploads. Measured from Nat, both sets of
+Nat's cousins are in Nat's extended family. Measured from Peter, only the
+Steven side is in; measured from Alison, only the Greenwood side. So an archive photo of the Steven grandparents should be anchored
+on Peter, not on Nat (see "Existing content"). An item can still be
+narrowed to Immediate family or Only me.
 
 ## View vs edit permissions
 
@@ -181,9 +139,9 @@ So there are three separate permissions:
 
 | Permission | Who |
 |---|---|
-| **View** | Decided by level, anchor and side, as above. |
+| **View** | Decided by level and anchor, as above. |
 | **Edit content** (caption, page text, dates, tags, rotate, add to an album) | Anyone who can view it, exactly as today. Every change goes in the change log with undo. You can't edit what you can't see. |
-| **Control** (visibility level, side, anchor, delete) | The **owner** and admins. The owner is the uploader for media, the author for pages, and for a person page the person themselves once they have a login (before that, the author and admins). |
+| **Control** (visibility level, anchor, delete) | The **owner** and admins. The owner is the uploader for media, the author for pages, and for a person page the person themselves once they have a login (before that, the author and admins). |
 
 Rules that keep editing from leaking:
 - **No edit can widen the audience.** Tags, captions, album membership and
@@ -207,7 +165,7 @@ Rules that keep editing from leaking:
   tree, and it's true at the database level anyway. Admin views of content
   they otherwise couldn't see carry a small "visible to you as admin"
   marker.
-- **Change any item's level, side, anchor or owner.** Each change is logged
+- **Change any item's level, anchor or owner.** Each change is logged
   in the change log like other edits, so it can be undone.
 - **"Preview as".** Browse the site as a chosen member, read-only, to check
   what they see. This is also how the feature gets tested before launch.
@@ -215,7 +173,7 @@ Rules that keep editing from leaking:
   reason someone can't see something. The admin people list should flag
   members with no linked Person or no parents recorded, since they see the
   least.
-- **Bulk tools for the changeover:** set the anchor, side or level for a
+- **Bulk tools for the changeover:** set the anchor or level for a
   whole album or a selection.
 
 ## Where it has to be enforced
@@ -248,14 +206,13 @@ Applying the new default straight away would anchor almost the whole
 archive on Nat and hide much of it from the people in the photos (the
 Brenda example above). So, in this order:
 
-1. **Migration:** give every existing item the level Whole family, side
-   Both, anchor = uploader or the page's person. Nobody loses access on day
+1. **Migration:** give every existing item the level Whole family, and
+   anchor = uploader or the page's person. Nobody loses access on day
    one, and only new uploads get the Extended default.
 2. **Admin review, album by album.** Using the bulk tools, set each album's
    anchor to the family it's about (the Greenwood albums on Alison or
-   Phillip, the Steven ones on Peter), its side, and Extended. Tagged
-   photos get a suggested anchor and side from their tags to speed this
-   up.
+   Phillip, the Steven ones on Peter), and set it to Extended. Tagged
+   photos get a suggested anchor from their tags to speed this up.
 3. **Person pages** move to Extended, anchored on the person, unless the
    review says otherwise. Alison's interview recordings probably stay Whole
    family.
@@ -266,10 +223,9 @@ Brenda example above). So, in this order:
 
 Before the migration, back up the database to
 `~/Projects/family-wiki-backups`, as for any schema change. The migration
-adds four columns:
+adds three columns:
 - `visibility` (`OWNER`, `IMMEDIATE`, `EXTENDED`, `FAMILY`), default
   `FAMILY` for existing rows
-- `side` (`PATERNAL`, `MATERNAL`, `BOTH`)
 - `anchorPersonId`
 - `ownerId`
 
