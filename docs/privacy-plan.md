@@ -3,13 +3,20 @@
 Status: proposal, 2026-12-21. Nothing here is built yet. Today every
 signed-in member can see and edit everything (see [auth.md](./auth.md)).
 
+**The outer gate is the login itself.** Nobody gets in without a personal
+sign-in link from Nat, and Nat can revoke an account at any time. This plan
+is about what happens inside: which of the people who do have a login can
+see each item by default.
+
 ## Summary
 
 - Every photo, video, recording and page gets a **visibility level**. A new
   upload defaults to **Extended family**: the uploader's close family plus
   grandparents, grandchildren, aunts and uncles (and their spouses), first
-  cousins, and nieces and nephews. The other choices are **Immediate
-  family** and **Only me**.
+  cousins and their children, and nieces and nephews. The other choices
+  are **Immediate family**, **Only me**, **Everyone** (all logins) and
+  **Specific people**. Whichever is picked, the form shows the actual list
+  of people who'll have access.
 - Who counts as family is **worked out from the tree** at the moment
   someone looks, so fixing the tree fixes access. It is never stored per
   photo.
@@ -26,7 +33,7 @@ signed-in member can see and edit everything (see [auth.md](./auth.md)).
 - **Admins** can see everything, change any item's settings, and preview
   the site as a given member. The "Only me" label says so honestly.
 - **Existing content** (511 photos, 508 of them uploaded by Nat) is first
-  set to a temporary **Whole family** level, matching today. It is then
+  set to **Everyone**, matching today. It is then
   narrowed by a review, not switched in one go. See the last section for
   why.
 - Build order: photos and other media first, then pages and albums, using
@@ -38,12 +45,17 @@ signed-in member can see and edit everything (see [auth.md](./auth.md)).
 |---|---|
 | Only me | The owner. Admins too (the label says "Only you and the site admins"). |
 | Immediate family | The owner, their spouse (or ex-spouse), parents, siblings (including half-siblings) and children. |
-| **Extended family** (default) | Immediate family, plus grandparents, grandchildren, aunts and uncles and their spouses, first cousins, and nieces and nephews. |
-| Whole family | Everyone with a login. This is how things work today. Used for existing content during the changeover, and for things meant for everyone (Alison's interview, say). Probably owner- or admin-chosen only. |
+| **Extended family** (default) | Immediate family, plus grandparents, grandchildren, aunts and uncles and their spouses, first cousins, first cousins' children, and nieces and nephews. |
+| Everyone | Everyone with a login. This is how things work today. Used for existing content during the changeover, and for things meant for everyone (Alison's interview, say). |
+| Specific people | A list the owner picks by name. Useful for, say, a photo only the siblings should see. |
 
 The default is set on upload and can be changed later by the owner (see
-"View vs edit"). The upload form shows it as a sentence rather than a
-dropdown: "Visible to your extended family (23 people). Change".
+"View vs edit"). Whichever level is chosen, the form shows **the list of
+people who'll have access**, by name: "Visible to your extended family (23
+people): Peter, Alison, Sam… Change". That list is how the owner checks
+the default does what they expect, and it's the starting point for
+"Specific people" (tick and untick names). The defaults themselves can be
+tuned later by looking at these lists in practice.
 
 **Whose family? The anchor person.** Visibility is measured from one Person
 in the tree, the item's **anchor**:
@@ -73,30 +85,34 @@ Everything comes from the PARENT_OF and SPOUSE_OF links already used by
 | Aunts and uncles | other children of A's grandparents, plus their spouses and ex-spouses |
 | First cousins | children of those aunts and uncles |
 | Nieces and nephews | children of A's siblings |
+| First cousins' children | children of those first cousins |
 
-- **Immediate** is the first three rows. **Extended** adds the last four.
+- **Immediate** is the first three rows. **Extended** adds the last five.
   It reaches two generations up and two down (grandparents to
-  grandchildren), and one step sideways at each level.
+  grandchildren), sideways to aunts, uncles, cousins, nieces and nephews,
+  and down one more from the cousins. It stops there. Parents' cousins
+  (great-aunts' children) are **not** included; they aren't on the tree
+  today anyway.
 - **Exes stay in.** A divorced relative keeps the access the marriage gave
   them: an anchor's ex is in Immediate, an aunt's ex-husband (Rodney, say)
   is in Extended. Only the ex themselves is included, not their own
   family. This differs on purpose from the tree *drawing*, which doesn't
   merge an ex's family in.
 - A viewer sees the item if their linked Person is in the right circle.
-  Members with no linked Person see only Whole family content and their own
-  uploads.
+  Members with no linked Person see only Everyone content, their own
+  uploads, and items they're named on as Specific people.
 - This is a few set lookups over about 60 people per request, so it's cheap
   enough to compute every time with nothing cached.
 
-**Decided by Nat (2026-12-21):** nieces and nephews are in Extended;
-aunts' and uncles' spouses are in Extended; ex-spouses are not removed.
+**Decided by Nat (2026-12-21):**
+- Extended includes nieces and nephews, aunts' and uncles' spouses, and
+  first cousins' children. It stops there; parents' cousins are out.
+- Ex-spouses are not removed.
+- Members can choose Immediate, Extended, Everyone, Only me or specific
+  people.
 
 **Still open:**
-1. **"Once removed" relatives.** Nat said "once removed would be included,
-   definitely". That could mean nieces and nephews (now in), or it could
-   mean cousins once removed too (a cousin's children, a parent's cousins).
-   Including those widens Extended noticeably. Needs confirming.
-2. **Cousins' and grandchildren's spouses** (a cousin's husband, a
+1. **Cousins' and grandchildren's spouses** (a cousin's husband, a
    granddaughter's wife). Not covered by the answers so far. [Leave them
    out for now. The owner can always widen an item.]
 
@@ -132,7 +148,7 @@ Using one setting for both would break in two directions:
 - **If you need edit rights to view,** then "anyone can edit" means
   everyone sees everything, and the privacy is gone.
 - **If being able to view gives full control,** then anyone in the circle
-  can widen it ("make it Whole family") or delete it. The privacy holds
+  can widen it ("make it Everyone") or delete it. The privacy holds
   only until the least careful relative touches it.
 
 So there are three separate permissions:
@@ -206,7 +222,7 @@ Applying the new default straight away would anchor almost the whole
 archive on Nat and hide much of it from the people in the photos (the
 Brenda example above). So, in this order:
 
-1. **Migration:** give every existing item the level Whole family, and
+1. **Migration:** give every existing item the level Everyone, and
    anchor = uploader or the page's person. Nobody loses access on day
    one, and only new uploads get the Extended default.
 2. **Admin review, album by album.** Using the bulk tools, set each album's
@@ -218,26 +234,25 @@ Brenda example above). So, in this order:
    family.
 4. **Members can narrow** their own uploads and their own page at any
    time.
-5. **After the review, retire Whole family as a choice for members.** It
-   stays available to admins.
 
 Before the migration, back up the database to
 `~/Projects/family-wiki-backups`, as for any schema change. The migration
 adds three columns:
-- `visibility` (`OWNER`, `IMMEDIATE`, `EXTENDED`, `FAMILY`), default
-  `FAMILY` for existing rows
+- `visibility` (`OWNER`, `IMMEDIATE`, `EXTENDED`, `EVERYONE`, `CHOSEN`),
+  default `EVERYONE` for existing rows
 - `anchorPersonId`
 - `ownerId`
 
-They go on Media, Page and Album. Nothing is deleted.
+They go on Media, Page and Album, plus one new table listing the people
+picked for `CHOSEN` items (item, person). Nothing is deleted.
 
 ## Build order
 
 1. Media: the columns, `canView`, the file routes, gallery and album
-   filtering, the upload form, owner controls, and Preview as.
+   filtering, the upload form with its "who'll have access" list, owner
+   controls, and Preview as.
 2. Pages and albums, using the same columns and checks.
-3. The review tools, then the review itself, then retiring Whole family
-   for members.
+3. The review tools, then the review itself.
 
 Check every new screen at phone width (390 and 360 px), as with other UI
 work.
