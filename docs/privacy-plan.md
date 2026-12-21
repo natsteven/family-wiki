@@ -6,17 +6,21 @@ signed-in member can see and edit everything (see [auth.md](./auth.md)).
 ## Summary
 
 - Every photo, video, recording and page gets a **visibility level**. A new
-  upload defaults to **Extended family**: the people one step out from the
-  uploader in the tree (parents, siblings, children, grandparents,
-  grandchildren, aunts and uncles, first cousins). The other choices are
-  **Immediate family** and **Only me**.
+  upload defaults to **Extended family**: the uploader's close family plus
+  grandparents, grandchildren, aunts and uncles (and their spouses), first
+  cousins, and nieces and nephews. The other choices are **Immediate
+  family** and **Only me**.
 - Who counts as family is **worked out from the tree** at the moment
   someone looks, so fixing the tree fixes access. It is never stored per
   photo.
+- Divorce doesn't take anyone out: an ex-spouse keeps the access a spouse
+  in that position would have.
 - Each item also has a **side**: Paternal, Maternal or Both. Relatives who
   are only on the father's side see only Paternal and Both items, and
   likewise for the mother's side. Close family (parents, siblings,
-  children, grandchildren) see every side.
+  children, grandchildren, nieces and nephews) see every side. **Open
+  question:** whether to store a side on each item at all (see that
+  section).
 - **Seeing and editing stay separate.** Anyone who can see an item can still
   edit its caption, text and tags, as now. Only its **owner** (or an admin)
   can change who sees it. An edit, a new tag or a tree change made by
@@ -35,8 +39,8 @@ signed-in member can see and edit everything (see [auth.md](./auth.md)).
 | Level | Who can see it |
 |---|---|
 | Only me | The owner. Admins too (the label says "Only you and the site admins"). |
-| Immediate family | The owner, their spouse, parents, siblings (including half-siblings) and children. |
-| **Extended family** (default) | Immediate family, plus grandparents, grandchildren, aunts and uncles, and first cousins, subject to the side rule. |
+| Immediate family | The owner, their spouse (or ex-spouse), parents, siblings (including half-siblings) and children. |
+| **Extended family** (default) | Immediate family, plus grandparents, grandchildren, aunts and uncles and their spouses, first cousins, and nieces and nephews, subject to the side rule. |
 | Whole family | Everyone with a login. This is how things work today. Used for existing content during the changeover, and for things meant for everyone (Alison's interview, say). Probably owner- or admin-chosen only. |
 
 The default is set on upload and can be changed later by the owner (see
@@ -65,29 +69,38 @@ Everything comes from the PARENT_OF and SPOUSE_OF links already used by
 | Relation | From the graph |
 |---|---|
 | Parents, children | direct PARENT_OF links |
-| Spouse | current SPOUSE_OF (not EX_SPOUSE_OF) |
+| Spouse | SPOUSE_OF or EX_SPOUSE_OF |
 | Siblings | other children of A's parents (one shared parent is enough) |
 | Grandparents, grandchildren | two PARENT_OF steps |
-| Aunts and uncles | other children of A's grandparents, plus their current spouses |
+| Aunts and uncles | other children of A's grandparents, plus their spouses and ex-spouses |
 | First cousins | children of those aunts and uncles |
+| Nieces and nephews | children of A's siblings |
 
-- **Immediate** is the first three rows. **Extended** adds the last three.
+- **Immediate** is the first three rows. **Extended** adds the last four.
+  It reaches two generations up and two down (grandparents to
+  grandchildren), and one step sideways at each level.
+- **Exes stay in.** A divorced relative keeps the access the marriage gave
+  them: an anchor's ex is in Immediate, an aunt's ex-husband (Rodney, say)
+  is in Extended. Only the ex themselves is included, not their own
+  family. This differs on purpose from the tree *drawing*, which doesn't
+  merge an ex's family in.
 - A viewer sees the item if their linked Person is in the right circle.
   Members with no linked Person see only Whole family content and their own
   uploads.
 - This is a few set lookups over about 60 people per request, so it's cheap
   enough to compute every time with nothing cached.
 
-**Decisions for Nat**, with my recommendation in brackets:
-1. **Nieces and nephews.** Your list leaves them out, but it includes
-   aunts and uncles, so an aunt would see her nephew's photos while he
-   couldn't see hers. [Include them in Extended, to keep it symmetric, as
-   grandparents and grandchildren already are.]
-2. **Spouses of relatives in Extended.** For example a cousin's husband, or
-   a son-in-law. [Aunts and uncles by marriage are in, as above. Cousins'
-   and grandchildren's spouses are out.]
-3. **Ex-spouses.** [Out. A divorced parent stays in as a parent, through
-   PARENT_OF.]
+**Decided by Nat (2026-12-21):** nieces and nephews are in Extended;
+aunts' and uncles' spouses are in Extended; ex-spouses are not removed.
+
+**Still open:**
+1. **"Once removed" relatives.** Nat said "once removed would be included,
+   definitely". That could mean nieces and nephews (now in), or it could
+   mean cousins once removed too (a cousin's children, a parent's cousins).
+   Including those widens Extended noticeably. Needs confirming.
+2. **Cousins' and grandchildren's spouses** (a cousin's husband, a
+   granddaughter's wife). Not covered by the answers so far. [Leave them
+   out for now. The owner can always widen an item.]
 
 **Gaps in the tree mean less access, never more.** If a link is missing,
 someone simply doesn't see an item. Admins fix that by fixing the tree
@@ -100,8 +113,8 @@ Every relative in A's circle gets a side label:
 - **Paternal:** reached through A's father (paternal grandparents, father's
   siblings, their children).
 - **Maternal:** reached through A's mother.
-- **Close:** parents, siblings, spouse, children, grandchildren. They see
-  every side.
+- **Close:** parents, siblings, spouse or ex-spouse, children,
+  grandchildren, nieces and nephews. They see every side.
 
 Every item gets a **side**: Paternal, Maternal or Both. A viewer sees it
 when the level lets them in AND (their label is Close, OR the item is Both,
@@ -122,6 +135,31 @@ Paternal:
   which side sees an item.
 - **Untagged uploads** default to Both. For an archive photo, the upload
   form asks "Which side of the family is this?", with Both preselected.
+
+**Open question: store a side, or work it out from tags?** Nat questioned
+whether items need a maternal/paternal tag at all. Three options:
+
+- **A. Stored side (as above).** The owner confirms the side on upload.
+  - For: predictable. Nobody else's edit changes who sees the item.
+  - Against: one more thing to set on every upload, and untagged archive
+    photos need a side chosen by hand during the review.
+- **B. No stored side; work it out from who's tagged, each time someone
+  looks.** The side follows whoever is tagged in the item, so tagging only
+  Steven relatives makes it Paternal, and tagging people from both sides
+  makes it Both.
+  - For: nothing extra to set, and the side always matches the tags.
+  - Against: tags become a privacy control that anyone who can see the
+    item can change. Tagging one maternal relative in a paternal photo
+    opens it to the whole maternal side. Untagged items are Both, so
+    the archive is open to both sides until it's tagged. If B is chosen,
+    tag edits that would widen an item should need the owner's OK, or at
+    least show up in the owner's notifications.
+- **C. No side rule at all.** Extended family is just the circle, both
+  sides. Simplest, but a maternal cousin sees photos of the paternal
+  grandparents.
+
+[No recommendation yet; this needs Nat's call. A is the safest. B is the
+least work for uploaders.]
 
 **Where the side rule applies.** Only at the Extended level. Immediate and
 Only me are already inside close family. Whole family ignores sides.
