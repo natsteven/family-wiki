@@ -130,10 +130,8 @@ Everything comes from the PARENT_OF and SPOUSE_OF links already used by
 - Members can choose Immediate, Extended, Everyone, Only me or specific
   people.
 
-**Still open:**
-- **Is "Everyone" a choice members get?** Nat listed it once as a
-   choice and left it out the second time. It's needed either way for
-   existing content during the changeover. [Offer it, below the others.]
+**No open questions** as of 2026-12-22. "Everyone" is offered to members
+as a choice (Nat, 2026-12-22), listed below the others.
 
 **Gaps in the tree mean less access, never more.** If a link is missing,
 someone simply doesn't see an item. Admins fix that by fixing the tree
