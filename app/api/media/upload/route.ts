@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { auth } from "@/lib/auth";
+import { getViewer, defaultSharing, parseSharing, sharingCreate } from "@/lib/access";
 import { prisma } from "@/lib/db";
 import { detectFaces, saveFaceCrop } from "@/lib/face-recognition";
 import { assignToCluster, serializeEmbedding, suggestPerson } from "@/lib/face-matching";
@@ -13,12 +13,20 @@ import {
   saveMediaFile,
 } from "@/lib/storage";
 
+function parseJson(text: string): unknown {
+  try {
+    return JSON.parse(text);
+  } catch {
+    return null;
+  }
+}
+
 // Not covered by proxy.ts (it would buffer and cut off bodies over 10 MB),
 // so the session check here is the only gate: keep it before reading the
 // body.
 export async function POST(request: Request) {
-  const session = await auth();
-  if (!session?.user?.id) {
+  const viewer = await getViewer();
+  if (!viewer) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
@@ -63,6 +71,17 @@ export async function POST(request: Request) {
     );
   }
 
+  // Who can see it (see lib/access.ts); the uploader's extended family unless
+  // the form says otherwise.
+  const rawSharing = formData.get("sharing");
+  const sharing =
+    typeof rawSharing === "string"
+      ? await parseSharing(parseJson(rawSharing))
+      : defaultSharing(viewer.personId);
+  if (!sharing) {
+    return NextResponse.json({ error: "Invalid sharing settings" }, { status: 400 });
+  }
+
   // Trust the file's contents, not the type the browser sent.
   let buffer: Buffer = Buffer.from(await file.arrayBuffer());
   const mimeType = await detectMimeType(buffer, file.type, file.name);
@@ -96,11 +115,12 @@ export async function POST(request: Request) {
       mimeType,
       sizeBytes: buffer.length,
       kind,
-      uploaderId: session.user.id,
+      uploaderId: viewer.userId,
+      ...sharingCreate(sharing),
       tags: {
         create: uniquePersonIds.map((personId) => ({
           personId,
-          taggedById: session.user.id!,
+          taggedById: viewer.userId,
         })),
       },
     },

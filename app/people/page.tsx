@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { auth } from "@/lib/auth";
+import { findVisiblePageIds, mediaWhere, requireViewer } from "@/lib/access";
 import { prisma } from "@/lib/db";
 import { countLineal, indexRelationships, layoutTree, treeScope } from "@/lib/family-graph";
 import { buttonClass } from "@/lib/ui";
@@ -32,13 +33,14 @@ export default async function PeoplePage(props: PageProps<"/people">) {
   const { focus } = await props.searchParams;
   const focusSlug = typeof focus === "string" ? focus : undefined;
 
-  const [session, people, rels] = await Promise.all([
+  const access = await requireViewer();
+  const [session, people, rels, visiblePageIds] = await Promise.all([
     auth(),
     prisma.person.findMany({
       include: {
         page: { select: { bodyMarkdown: true } },
         mediaTags: {
-          where: { media: { kind: "PHOTO" } },
+          where: { media: { is: { AND: [{ kind: "PHOTO" }, mediaWhere(access)] } } },
           orderBy: { media: { createdAt: "desc" } },
           take: 1,
           select: { mediaId: true },
@@ -48,6 +50,7 @@ export default async function PeoplePage(props: PageProps<"/people">) {
     prisma.relationship.findMany({
       select: { personAId: true, personBId: true, type: true },
     }),
+    findVisiblePageIds(access),
   ]);
 
   if (people.length === 0) {
@@ -93,6 +96,17 @@ export default async function PeoplePage(props: PageProps<"/people">) {
 
   const scope = treeScope(focusPerson.id, index);
   const layout = layoutTree(scope, index);
+  // Names, years and links are open to everyone so the tree has no holes; the
+  // photo and text only show to those who may see them.
+  const photoIds = people.flatMap((p) => p.photoMediaId ?? []);
+  const visiblePhotos = new Set(
+    (
+      await prisma.media.findMany({
+        where: { AND: [{ id: { in: photoIds } }, mediaWhere(access)] },
+        select: { id: true },
+      })
+    ).map((m) => m.id),
+  );
   const byId = new Map(people.map((p) => [p.id, p]));
 
   const treePeople: TreePerson[] = layout.people.map(({ id, x, y }) => {
@@ -104,8 +118,10 @@ export default async function PeoplePage(props: PageProps<"/people">) {
       slug: p.slug,
       name: p.name,
       years: yearsOf(p.birthDate, p.deathDate),
-      photoId: p.photoMediaId ?? p.mediaTags[0]?.mediaId ?? null,
-      excerpt: p.bio || excerptOf(p.page.bodyMarkdown),
+      photoId: (p.photoMediaId && visiblePhotos.has(p.photoMediaId)
+          ? p.photoMediaId
+          : p.mediaTags[0]?.mediaId) ?? null,
+      excerpt: visiblePageIds.has(p.pageId) ? p.bio || excerptOf(p.page.bodyMarkdown) : null,
     };
   });
 

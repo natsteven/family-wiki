@@ -1,19 +1,19 @@
 import { NextResponse } from "next/server";
-import { auth } from "@/lib/auth";
+import { getViewer, findVisiblePage, pageWhere } from "@/lib/access";
 import { prisma } from "@/lib/db";
 
 export async function GET(
   _request: Request,
   ctx: RouteContext<"/api/pages/[slug]">,
 ) {
-  const session = await auth();
-  if (!session?.user?.id) {
+  const viewer = await getViewer();
+  if (!viewer) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
   const { slug } = await ctx.params;
-  const page = await prisma.page.findUnique({
-    where: { slug },
+  const page = await prisma.page.findFirst({
+    where: { AND: [{ slug }, pageWhere(viewer)] },
     include: { author: { select: { name: true } } },
   });
 
@@ -28,13 +28,13 @@ export async function PUT(
   request: Request,
   ctx: RouteContext<"/api/pages/[slug]">,
 ) {
-  const session = await auth();
-  if (!session?.user?.id) {
+  const viewer = await getViewer();
+  if (!viewer) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
   const { slug } = await ctx.params;
-  const existing = await prisma.page.findUnique({ where: { slug } });
+  const existing = await findVisiblePage(viewer, slug);
   if (!existing) {
     return NextResponse.json({ error: "Not found" }, { status: 404 });
   }
@@ -56,11 +56,11 @@ export async function DELETE(
   _request: Request,
   ctx: RouteContext<"/api/pages/[slug]">,
 ) {
-  const session = await auth();
-  if (!session?.user?.id) {
+  const viewer = await getViewer();
+  if (!viewer) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
-  if (session.user.role !== "ADMIN") {
+  if (!viewer.isAdmin) {
     return NextResponse.json(
       { error: "Only an admin can delete this." },
       { status: 403 },
@@ -68,7 +68,7 @@ export async function DELETE(
   }
 
   const { slug } = await ctx.params;
-  const existing = await prisma.page.findUnique({ where: { slug } });
+  const existing = await findVisiblePage(viewer, slug);
   if (!existing) {
     return NextResponse.json({ error: "Not found" }, { status: 404 });
   }

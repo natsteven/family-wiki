@@ -1,18 +1,18 @@
 import { NextResponse } from "next/server";
-import { auth } from "@/lib/auth";
+import { getViewer, findVisiblePage } from "@/lib/access";
 import { prisma } from "@/lib/db";
 
 export async function POST(
   request: Request,
   ctx: RouteContext<"/api/pages/[slug]/tags">,
 ) {
-  const session = await auth();
-  if (!session?.user?.id) {
+  const viewer = await getViewer();
+  if (!viewer) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
   const { slug } = await ctx.params;
-  const page = await prisma.page.findUnique({ where: { slug } });
+  const page = await findVisiblePage(viewer, slug);
   if (!page) {
     return NextResponse.json({ error: "Not found" }, { status: 404 });
   }
@@ -25,7 +25,7 @@ export async function POST(
 
   const tag = await prisma.pageTag.upsert({
     where: { pageId_personId: { pageId: page.id, personId } },
-    create: { pageId: page.id, personId, taggedById: session.user.id },
+    create: { pageId: page.id, personId, taggedById: viewer.userId },
     update: {},
     include: { person: true },
   });
@@ -37,13 +37,13 @@ export async function DELETE(
   request: Request,
   ctx: RouteContext<"/api/pages/[slug]/tags">,
 ) {
-  const session = await auth();
-  if (!session?.user?.id) {
+  const viewer = await getViewer();
+  if (!viewer) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
   const { slug } = await ctx.params;
-  const page = await prisma.page.findUnique({ where: { slug } });
+  const page = await findVisiblePage(viewer, slug);
   if (!page) {
     return NextResponse.json({ error: "Not found" }, { status: 404 });
   }

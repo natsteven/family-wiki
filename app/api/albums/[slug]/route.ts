@@ -1,24 +1,27 @@
 import { NextResponse } from "next/server";
-import { auth } from "@/lib/auth";
+import { getViewer, albumWhere, findVisibleAlbum, findVisibleMedia, mediaWhere } from "@/lib/access";
 import { prisma } from "@/lib/db";
 
 export async function GET(
   _request: Request,
   ctx: RouteContext<"/api/albums/[slug]">,
 ) {
-  const session = await auth();
-  if (!session?.user?.id) {
+  const viewer = await getViewer();
+  if (!viewer) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
   const { slug } = await ctx.params;
-  const album = await prisma.album.findUnique({
-    where: { slug },
+  const album = await prisma.album.findFirst({
+    where: { AND: [{ slug }, albumWhere(viewer)] },
     include: {
       creator: { select: { name: true } },
-      coverMedia: true,
       tags: { include: { person: true } },
-      items: { orderBy: { position: "asc" }, include: { media: true } },
+      items: {
+        where: { media: { is: mediaWhere(viewer) } },
+        orderBy: { position: "asc" },
+        include: { media: true },
+      },
     },
   });
 
@@ -33,13 +36,13 @@ export async function PUT(
   request: Request,
   ctx: RouteContext<"/api/albums/[slug]">,
 ) {
-  const session = await auth();
-  if (!session?.user?.id) {
+  const viewer = await getViewer();
+  if (!viewer) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
   const { slug } = await ctx.params;
-  const existing = await prisma.album.findUnique({ where: { slug } });
+  const existing = await findVisibleAlbum(viewer, slug);
   if (!existing) {
     return NextResponse.json({ error: "Not found" }, { status: 404 });
   }
@@ -60,6 +63,14 @@ export async function PUT(
         ? null
         : existing.coverMediaId;
 
+  if (
+    coverMediaId &&
+    coverMediaId !== existing.coverMediaId &&
+    !(await findVisibleMedia(viewer, coverMediaId))
+  ) {
+    return NextResponse.json({ error: "Not found" }, { status: 404 });
+  }
+
   const album = await prisma.album.update({
     where: { slug },
     data: { title, description, coverMediaId },
@@ -72,11 +83,11 @@ export async function DELETE(
   _request: Request,
   ctx: RouteContext<"/api/albums/[slug]">,
 ) {
-  const session = await auth();
-  if (!session?.user?.id) {
+  const viewer = await getViewer();
+  if (!viewer) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
-  if (session.user.role !== "ADMIN") {
+  if (!viewer.isAdmin) {
     return NextResponse.json(
       { error: "Only an admin can delete this." },
       { status: 403 },
@@ -84,7 +95,7 @@ export async function DELETE(
   }
 
   const { slug } = await ctx.params;
-  const existing = await prisma.album.findUnique({ where: { slug } });
+  const existing = await findVisibleAlbum(viewer, slug);
   if (!existing) {
     return NextResponse.json({ error: "Not found" }, { status: 404 });
   }

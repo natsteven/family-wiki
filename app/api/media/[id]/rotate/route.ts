@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { auth } from "@/lib/auth";
+import { getViewer, findVisibleMedia } from "@/lib/access";
 import { RotateError, rotateMedia } from "@/lib/rotate-media";
 import { parseRotation } from "@/lib/storage";
 
@@ -8,12 +8,15 @@ export async function POST(
   request: Request,
   ctx: RouteContext<"/api/media/[id]/rotate">,
 ) {
-  const session = await auth();
-  if (!session?.user?.id) {
+  const viewer = await getViewer();
+  if (!viewer) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
   const { id } = await ctx.params;
+  if (!(await findVisibleMedia(viewer, id))) {
+    return NextResponse.json({ error: "Not found" }, { status: 404 });
+  }
   const body = await request.json().catch(() => ({}));
   const degrees = parseRotation(body.degrees);
   if (!degrees) {

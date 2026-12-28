@@ -1,7 +1,19 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { auth } from "@/lib/auth";
+import {
+  albumWhere,
+  canManage,
+  canManagePage,
+  findVisibleMedia,
+  findVisiblePage,
+  mediaWhere,
+  pageWhere,
+  requireViewer,
+} from "@/lib/access";
+import { albumCover, albumCoverInclude } from "@/lib/album-cover";
 import { prisma } from "@/lib/db";
+import { SharingButton } from "@/app/sharing-button";
 import { getOnboarding } from "@/lib/onboarding";
 import { MediaGrid } from "@/app/media-grid";
 import { Spotlight } from "@/app/spotlight";
@@ -22,15 +34,22 @@ export default async function PersonPage(props: PageProps<"/people/[slug]">) {
   const tourParam = (await props.searchParams).tour;
   const tour = tourParam === "edit" || tourParam === "done" ? tourParam : null;
 
+  const viewer = await requireViewer();
   const person = await prisma.person.findUnique({
     where: { slug },
     include: {
       page: true,
       relationshipsAsA: { include: { personB: true } },
       relationshipsAsB: { include: { personA: true } },
-      mediaTags: { include: { media: { include: { tags: { include: { person: true } } } } } },
-      pageTags: { include: { page: true } },
-      albumTags: { include: { album: { include: { coverMedia: true } } } },
+      mediaTags: {
+        where: { media: { is: mediaWhere(viewer) } },
+        include: { media: { include: { tags: { include: { person: true } } } } },
+      },
+      pageTags: { where: { page: { is: pageWhere(viewer) } }, include: { page: true } },
+      albumTags: {
+        where: { album: { is: albumWhere(viewer) } },
+        include: { album: { include: albumCoverInclude(mediaWhere(viewer)) } },
+      },
     },
   });
 
@@ -39,6 +58,14 @@ export default async function PersonPage(props: PageProps<"/people/[slug]">) {
   }
 
   const session = await auth();
+  // Without access to the page, only what the tree shows anyway: the name,
+  // years and family links. Photos have their own settings.
+  const canSee = (await findVisiblePage(viewer, person.page.slug)) !== null;
+  const canShare = canSee && (await canManagePage(viewer, person.pageId));
+  const photoMediaId =
+    person.photoMediaId && (await findVisibleMedia(viewer, person.photoMediaId))
+      ? person.photoMediaId
+      : null;
   const isMine = !!session?.user?.id && person.userId === session.user.id;
   const onboarding = isMine ? await getOnboarding(session!.user!.id!) : null;
 
@@ -73,6 +100,7 @@ export default async function PersonPage(props: PageProps<"/people/[slug]">) {
       filename: media.filename,
       title: media.title,
       kind: media.kind,
+      canManage: canManage(viewer, media.uploaderId),
       taggedPeople: media.tags.map((t) => ({
         id: t.person.id,
         slug: t.person.slug,
@@ -82,21 +110,22 @@ export default async function PersonPage(props: PageProps<"/people/[slug]">) {
 
   // Profile photo if one is set, otherwise the newest photo they're tagged in.
   const portraitId =
-    person.photoMediaId ?? photos.find((p) => p.kind === "PHOTO")?.id ?? null;
+    photoMediaId ?? photos.find((p) => p.kind === "PHOTO")?.id ?? null;
 
   const linkedPages = person.pageTags
     .map((t) => t.page)
     .sort((a, b) => b.updatedAt.getTime() - a.updatedAt.getTime());
 
   const albums = person.albumTags
-    .map((t) => t.album)
+    .map((t) => ({ ...t.album, coverId: albumCover(t.album) }))
     .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
 
+  const showDate = (d: Date) => (canSee ? formatDate(d) : String(d.getUTCFullYear()));
   const lifespan =
     person.birthDate || person.deathDate
       ? person.deathDate
-        ? `${person.birthDate ? formatDate(person.birthDate) : "?"} – ${formatDate(person.deathDate)}`
-        : `Born ${formatDate(person.birthDate!)}`
+        ? `${person.birthDate ? showDate(person.birthDate) : "?"} – ${showDate(person.deathDate)}`
+        : `Born ${showDate(person.birthDate!)}`
       : null;
 
   const body = person.page.bodyMarkdown;
@@ -107,23 +136,30 @@ export default async function PersonPage(props: PageProps<"/people/[slug]">) {
         <Portrait mediaId={portraitId} name={person.name} />
         <div className="min-w-0 flex-1 pt-1">
           <h1 className={pageTitleClass}>{person.name}</h1>
-          {person.nickname && (
+          {canSee && person.nickname && (
             <p className="mt-1 text-sm text-muted">Known as {person.nickname}</p>
           )}
           {lifespan && <p className="mt-2 text-sm text-muted">{lifespan}</p>}
-          {person.birthPlace && (
+          {canSee && person.birthPlace && (
             <p className="mt-0.5 text-sm text-muted">Born in {person.birthPlace}</p>
           )}
-          {person.residence && (
+          {canSee && person.residence && (
             <p className="mt-0.5 text-sm text-muted">Lives in {person.residence}</p>
           )}
-          <Link
-            id="edit-page-link"
-            href={`/people/${person.slug}/edit${tour === "edit" ? "?tour=edit" : ""}`}
-            className={`${textLinkClass} mt-3 inline-block`}
-          >
-            Edit details
-          </Link>
+          <div className="mt-3 flex flex-wrap gap-x-5 gap-y-2">
+            {canSee && (
+              <Link
+                id="edit-page-link"
+                href={`/people/${person.slug}/edit${tour === "edit" ? "?tour=edit" : ""}`}
+                className={textLinkClass}
+              >
+                Edit details
+              </Link>
+            )}
+            {canShare && (
+              <SharingButton kind="page" id={person.pageId} className={textLinkClass} />
+            )}
+          </div>
         </div>
       </header>
 
@@ -141,7 +177,7 @@ export default async function PersonPage(props: PageProps<"/people/[slug]">) {
         <div className="mt-6 rounded-xl border border-accent bg-accent-soft p-5">
           <h2 className="font-serif text-xl font-medium">That&apos;s all there is to it</h2>
           <p className="mt-2 text-[15px] leading-6">
-            Your change is live for the whole family. Every page has the same
+            Your change is live. Every page has the same
             Edit button, so you can add to anyone&apos;s page the same way. Every
             change is kept in a history, so nothing is lost by trying.
           </p>
@@ -165,7 +201,7 @@ export default async function PersonPage(props: PageProps<"/people/[slug]">) {
         </p>
       )}
 
-      {person.bio && (
+      {canSee && person.bio && (
         <p className="mt-6 max-w-xl font-serif text-xl italic leading-snug">
           {person.bio}
         </p>
@@ -186,7 +222,11 @@ export default async function PersonPage(props: PageProps<"/people/[slug]">) {
         </dl>
       )}
 
-      {body ? (
+      {!canSee ? (
+        <p className="mt-8 text-sm text-muted">
+          The rest of this page is only shared with some of the family.
+        </p>
+      ) : body ? (
         <>
           <div className="mt-8">
             <Contents markdown={body} />
@@ -204,7 +244,7 @@ export default async function PersonPage(props: PageProps<"/people/[slug]">) {
         </p>
       )}
 
-      {person.ownWords && (
+      {canSee && person.ownWords && (
         <section className="mt-10">
           <h2 className={sectionTitleClass}>In their own words</h2>
           <blockquote className="mt-3 whitespace-pre-line border-l-2 border-accent pl-4 text-[15px] leading-7">
@@ -235,10 +275,10 @@ export default async function PersonPage(props: PageProps<"/people/[slug]">) {
             {albums.map((album) => (
               <Link key={album.id} href={`/albums/${album.slug}`} className="group block">
                 <div className="print">
-                  {album.coverMedia && album.coverMedia.kind === "PHOTO" ? (
+                  {album.coverId ? (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img
-                      src={`/api/media/${album.coverMedia.id}/thumbnail`}
+                      src={`/api/media/${album.coverId}/thumbnail`}
                       alt=""
                       className="aspect-square w-full object-cover"
                     />

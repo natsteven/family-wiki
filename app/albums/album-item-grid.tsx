@@ -2,12 +2,15 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { SharingButton } from "@/app/sharing-button";
 import { LightboxThumbnail, PhotoLightboxProvider } from "@/app/photo-lightbox";
 
 export interface AlbumItemMedia {
   id: string;
   filename: string;
   title?: string | null;
+  /** The viewer may change who sees it. */
+  canManage?: boolean;
   kind: "PHOTO" | "VIDEO" | "PDF" | "AUDIO" | "DOCUMENT";
 }
 
@@ -57,6 +60,9 @@ function AlbumItemTile({
           {item.kind}
         </a>
       )}
+      {item.kind !== "PHOTO" && item.canManage && (
+        <SharingButton kind="media" id={item.id} className="py-1.5 text-xs text-accent hover:underline" />
+      )}
       {isCover && (
         <span className="absolute left-3 top-3 rounded-full bg-accent px-2 py-0.5 text-[10px] font-medium text-accent-foreground">
           Cover
@@ -99,6 +105,7 @@ export function AlbumItemGrid({
     id: item.id,
     filename: item.filename,
     title: item.title,
+    canManage: item.canManage,
   }));
 
   if (items.length === 0) {

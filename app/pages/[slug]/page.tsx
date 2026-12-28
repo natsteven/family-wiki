@@ -2,15 +2,19 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { Contents, Prose } from "@/app/prose";
 import { formatDate } from "@/lib/format";
+import { textLinkClass } from "@/lib/ui";
+import { canManagePage, pageWhere, requireViewer } from "@/lib/access";
 import { prisma } from "@/lib/db";
+import { SharingButton } from "@/app/sharing-button";
 import { PersonTagPicker } from "@/app/person-tag-picker";
 
 export default async function PageViewPage(
   props: PageProps<"/pages/[slug]">,
 ) {
   const { slug } = await props.params;
-  const page = await prisma.page.findUnique({
-    where: { slug },
+  const viewer = await requireViewer();
+  const page = await prisma.page.findFirst({
+    where: { AND: [{ slug }, pageWhere(viewer)] },
     include: {
       author: { select: { name: true } },
       tags: { include: { person: true } },
@@ -40,6 +44,9 @@ export default async function PageViewPage(
       <p className="mt-1 text-sm text-muted">
         By {page.author.name}, updated {formatDate(page.updatedAt)}
       </p>
+      {(await canManagePage(viewer, page.id)) && (
+        <SharingButton kind="page" id={page.id} className={`${textLinkClass} mt-2`} />
+      )}
       <div className="mt-6">
         <Contents markdown={page.bodyMarkdown} />
       </div>

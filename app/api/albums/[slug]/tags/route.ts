@@ -1,18 +1,18 @@
 import { NextResponse } from "next/server";
-import { auth } from "@/lib/auth";
+import { getViewer, findVisibleAlbum } from "@/lib/access";
 import { prisma } from "@/lib/db";
 
 export async function POST(
   request: Request,
   ctx: RouteContext<"/api/albums/[slug]/tags">,
 ) {
-  const session = await auth();
-  if (!session?.user?.id) {
+  const viewer = await getViewer();
+  if (!viewer) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
   const { slug } = await ctx.params;
-  const album = await prisma.album.findUnique({ where: { slug } });
+  const album = await findVisibleAlbum(viewer, slug);
   if (!album) {
     return NextResponse.json({ error: "Not found" }, { status: 404 });
   }
@@ -25,7 +25,7 @@ export async function POST(
 
   const tag = await prisma.albumTag.upsert({
     where: { albumId_personId: { albumId: album.id, personId } },
-    create: { albumId: album.id, personId, taggedById: session.user.id },
+    create: { albumId: album.id, personId, taggedById: viewer.userId },
     update: {},
     include: { person: true },
   });
@@ -37,13 +37,13 @@ export async function DELETE(
   request: Request,
   ctx: RouteContext<"/api/albums/[slug]/tags">,
 ) {
-  const session = await auth();
-  if (!session?.user?.id) {
+  const viewer = await getViewer();
+  if (!viewer) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
   const { slug } = await ctx.params;
-  const album = await prisma.album.findUnique({ where: { slug } });
+  const album = await findVisibleAlbum(viewer, slug);
   if (!album) {
     return NextResponse.json({ error: "Not found" }, { status: 404 });
   }

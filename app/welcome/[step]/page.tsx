@@ -125,7 +125,7 @@ export default async function WelcomeStepPage(props: PageProps<"/welcome/[step]"
     // tour
     const tips = [
       { title: "Family tree", text: "Everyone in the family and how they connect.", href: "/people" },
-      { title: "Albums and Gallery", text: "Family photos. You can say who's in each one.", href: "/albums" },
+      { title: "Albums and Gallery", text: "Family photos. You can say who's in each one, and choose who sees the ones you add.", href: "/albums" },
       { title: "Pages", text: "Stories anyone in the family can write and add to.", href: "/pages" },
       { title: "My page", text: "Yours, always in the top menu. Press Edit on it to change anything.", href: myPage },
     ];

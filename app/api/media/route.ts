@@ -1,14 +1,15 @@
 import { NextResponse } from "next/server";
-import { auth } from "@/lib/auth";
+import { getViewer, mediaWhere } from "@/lib/access";
 import { prisma } from "@/lib/db";
 
 export async function GET() {
-  const session = await auth();
-  if (!session?.user?.id) {
+  const viewer = await getViewer();
+  if (!viewer) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
   const media = await prisma.media.findMany({
+    where: mediaWhere(viewer),
     orderBy: { createdAt: "desc" },
     select: { id: true, filename: true, title: true, kind: true },
   });

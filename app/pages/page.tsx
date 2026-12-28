@@ -1,10 +1,12 @@
 import Link from "next/link";
+import { pageWhere, requireViewer } from "@/lib/access";
 import { prisma } from "@/lib/db";
 import { buttonClass } from "@/lib/ui";
 import { PagesBrowser, type PageListItem } from "@/app/pages/pages-browser";
 
 export default async function PagesListPage() {
   const pages = await prisma.page.findMany({
+    where: pageWhere(await requireViewer()),
     orderBy: { updatedAt: "desc" },
     include: { author: { select: { name: true } }, person: true },
   });

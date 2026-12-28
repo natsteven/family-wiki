@@ -23,6 +23,10 @@ across every route file rather than factored into a helper — that's the
 existing pattern, follow it rather than introducing a new wrapper
 mid-codebase unless you're also refactoring all the existing routes.
 
+Routes that touch pages, albums, media or faces use `getViewer()` from
+`lib/access.ts` instead of `auth()` (null when signed out, same 401), because
+they need the viewer to filter what's visible: see [privacy.md](./privacy.md).
+
 ## Body validation is manual, inline, and duck-typed
 
 No schema library (zod, etc.) is used. Every handler manually checks

@@ -1,12 +1,12 @@
 import { notFound } from "next/navigation";
-import { prisma } from "@/lib/db";
+import { findVisibleAlbum, requireViewer } from "@/lib/access";
 import { AlbumForm } from "../../album-form";
 
 export default async function EditAlbumPage(
   props: PageProps<"/albums/[slug]/edit">,
 ) {
   const { slug } = await props.params;
-  const album = await prisma.album.findUnique({ where: { slug } });
+  const album = await findVisibleAlbum(await requireViewer(), slug);
 
   if (!album) {
     notFound();

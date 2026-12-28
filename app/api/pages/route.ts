@@ -1,15 +1,16 @@
 import { NextResponse } from "next/server";
-import { auth } from "@/lib/auth";
+import { getViewer, defaultSharing, pageWhere, parseSharing, sharingCreate } from "@/lib/access";
 import { prisma } from "@/lib/db";
 import { uniqueSlug } from "@/lib/slug";
 
 export async function GET() {
-  const session = await auth();
-  if (!session?.user?.id) {
+  const viewer = await getViewer();
+  if (!viewer) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
   const pages = await prisma.page.findMany({
+    where: pageWhere(viewer),
     orderBy: { updatedAt: "desc" },
     include: { author: { select: { name: true } } },
   });
@@ -17,8 +18,8 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
-  const session = await auth();
-  if (!session?.user?.id) {
+  const viewer = await getViewer();
+  if (!viewer) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
@@ -29,6 +30,14 @@ export async function POST(request: Request) {
 
   if (!title) {
     return NextResponse.json({ error: "Title is required" }, { status: 400 });
+  }
+
+  const sharing =
+    body.sharing === undefined
+      ? defaultSharing(viewer.personId)
+      : await parseSharing(body.sharing);
+  if (!sharing) {
+    return NextResponse.json({ error: "Invalid sharing settings" }, { status: 400 });
   }
 
   const slug = await uniqueSlug(
@@ -42,7 +51,8 @@ export async function POST(request: Request) {
       title,
       slug,
       bodyMarkdown,
-      authorId: session.user.id,
+      authorId: viewer.userId,
+      ...sharingCreate(sharing),
     },
   });
 

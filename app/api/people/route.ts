@@ -1,23 +1,25 @@
 import { NextResponse } from "next/server";
-import { auth } from "@/lib/auth";
+import { getViewer, defaultSharing, sharingCreate } from "@/lib/access";
 import { prisma } from "@/lib/db";
 import { uniqueSlug } from "@/lib/slug";
 
 export async function GET() {
-  const session = await auth();
-  if (!session?.user?.id) {
+  const viewer = await getViewer();
+  if (!viewer) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
   const people = await prisma.person.findMany({
     orderBy: { name: "asc" },
+    // Names are open to every member; the rest follows the page's visibility.
+    select: { id: true, slug: true, name: true },
   });
   return NextResponse.json(people);
 }
 
 export async function POST(request: Request) {
-  const session = await auth();
-  if (!session?.user?.id) {
+  const viewer = await getViewer();
+  if (!viewer) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
@@ -43,10 +45,10 @@ export async function POST(request: Request) {
         title: name,
         slug,
         bodyMarkdown,
-        authorId: session.user.id!,
+        authorId: viewer.userId,
       },
     });
-    return tx.person.create({
+    const created = await tx.person.create({
       data: {
         name,
         slug,
@@ -59,6 +61,9 @@ export async function POST(request: Request) {
         pageId: page.id,
       },
     });
+    // Measured from the person the page is about, who didn't exist until now.
+    await tx.page.update({ where: { id: page.id }, data: sharingCreate(defaultSharing(created.id)) });
+    return created;
   });
 
   return NextResponse.json(person, { status: 201 });

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { mediaWhere, pageWhere, requireViewer } from "@/lib/access";
 import { prisma } from "@/lib/db";
 import { auth } from "@/lib/auth";
 import { formatDate } from "@/lib/format";
@@ -8,15 +9,16 @@ import { sectionTitleClass, textLinkClass } from "@/lib/ui";
 const TILTS = ["-rotate-3", "rotate-2", "-rotate-1", "rotate-3", "-rotate-2", "rotate-1"];
 
 export default async function Home() {
+  const viewer = await requireViewer();
   const [recentPages, recentPhotos, peopleCount] = await Promise.all([
     prisma.page.findMany({
-      where: { bodyMarkdown: { not: "" } },
+      where: { AND: [{ bodyMarkdown: { not: "" } }, pageWhere(viewer)] },
       orderBy: { updatedAt: "desc" },
       take: 6,
       include: { author: { select: { name: true } }, person: true },
     }),
     prisma.media.findMany({
-      where: { kind: "PHOTO" },
+      where: { AND: [{ kind: "PHOTO" }, mediaWhere(viewer)] },
       orderBy: { createdAt: "desc" },
       take: 6,
     }),

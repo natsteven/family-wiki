@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { SharingPicker, type SharingValue } from "@/app/sharing-picker";
 import { inputClass, labelClass, buttonClass, errorTextClass } from "@/lib/ui";
 
 interface PageFormProps {
@@ -15,6 +16,8 @@ export function PageForm({ mode, slug, initialTitle = "", initialBody = "" }: Pa
   const router = useRouter();
   const [title, setTitle] = useState(initialTitle);
   const [bodyMarkdown, setBodyMarkdown] = useState(initialBody);
+  // Null until changed: the server then uses the same default the picker shows.
+  const [sharing, setSharing] = useState<SharingValue | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
@@ -29,7 +32,7 @@ export function PageForm({ mode, slug, initialTitle = "", initialBody = "" }: Pa
     const res = await fetch(url, {
       method,
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ title, bodyMarkdown }),
+      body: JSON.stringify({ title, bodyMarkdown, ...(sharing ? { sharing } : {}) }),
     });
 
     setSubmitting(false);
@@ -71,6 +74,7 @@ export function PageForm({ mode, slug, initialTitle = "", initialBody = "" }: Pa
           className={`${inputClass} mt-1 font-mono`}
         />
       </div>
+      {mode === "create" && <SharingPicker value={sharing} onChange={setSharing} />}
       {error && <p className={errorTextClass}>{error}</p>}
       <button type="submit" disabled={submitting} className={`${buttonClass} self-start`}>
         {submitting ? "Saving..." : "Save"}

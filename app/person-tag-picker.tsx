@@ -56,7 +56,7 @@ export function PersonTagPicker({ tagEndpoint, excludeIds }: PersonTagPickerProp
       <select
         value={effectiveSelected}
         onChange={(e) => setSelected(e.target.value)}
-        className={`${inputClass} py-1 text-xs`}
+        className={`${inputClass} py-1 text-xs text-foreground`}
       >
         {options.map((p) => (
           <option key={p.id} value={p.id}>
@@ -67,7 +67,7 @@ export function PersonTagPicker({ tagEndpoint, excludeIds }: PersonTagPickerProp
       <button
         type="submit"
         disabled={submitting}
-        className={`${secondaryButtonClass} shrink-0 whitespace-nowrap px-2 py-1 text-xs`}
+        className={`${secondaryButtonClass} shrink-0 whitespace-nowrap px-2 py-1 text-xs text-foreground`}
       >
         + Tag
       </button>

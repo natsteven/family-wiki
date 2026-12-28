@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { auth } from "@/lib/auth";
+import { pageWhere, requireViewer } from "@/lib/access";
 import { prisma } from "@/lib/db";
 import { PersonForm } from "../../person-form";
 
@@ -11,8 +12,10 @@ export default async function EditPersonPage(
   const touring = (await props.searchParams).tour === "edit";
   const session = await auth();
 
-  const person = await prisma.person.findUnique({
-    where: { slug },
+  const viewer = await requireViewer();
+  // Nobody edits what they can't see.
+  const person = await prisma.person.findFirst({
+    where: { slug, page: { is: pageWhere(viewer) } },
     include: {
       page: true,
       relationshipsAsA: { include: { personB: true } },

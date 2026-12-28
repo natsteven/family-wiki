@@ -1,10 +1,11 @@
+import { mediaWhere, requireViewer } from "@/lib/access";
 import { prisma } from "@/lib/db";
 import { FaceClusterCard } from "@/app/faces/face-cluster-card";
 import { FaceReviewCard } from "@/app/face-review-card";
 
 export default async function FacesPage() {
   const faces = await prisma.detectedFace.findMany({
-    where: { status: "PENDING" },
+    where: { status: "PENDING", media: { is: mediaWhere(await requireViewer()) } },
     orderBy: { createdAt: "asc" },
   });
 

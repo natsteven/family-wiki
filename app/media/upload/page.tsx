@@ -10,6 +10,7 @@ import {
   labelClass,
   secondaryButtonClass,
 } from "@/lib/ui";
+import { SharingPicker, type SharingValue } from "@/app/sharing-picker";
 import { DetectedFaceSummary, FaceReviewCard } from "@/app/face-review-card";
 
 interface PersonSummary {
@@ -29,6 +30,8 @@ function UploadForm() {
   const [title, setTitle] = useState("");
   const [people, setPeople] = useState<PersonSummary[]>([]);
   const [selectedPersonIds, setSelectedPersonIds] = useState<string[]>([]);
+  // Null until changed: the server then uses the same default the picker shows.
+  const [sharing, setSharing] = useState<SharingValue | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [detectedFaces, setDetectedFaces] = useState<DetectedFaceSummary[] | null>(
@@ -84,6 +87,9 @@ function UploadForm() {
     }
     if (title.trim()) {
       formData.append("title", title.trim());
+    }
+    if (sharing) {
+      formData.append("sharing", JSON.stringify(sharing));
     }
     for (const personId of selectedPersonIds) {
       formData.append("personIds", personId);
@@ -221,6 +227,7 @@ function UploadForm() {
           </div>
         )}
 
+        <SharingPicker value={sharing} onChange={setSharing} />
         {error && <p className={errorTextClass}>{error}</p>}
         <button
           type="submit"

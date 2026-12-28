@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { auth } from "@/lib/auth";
+import { getViewer, mediaWhere } from "@/lib/access";
 import { prisma } from "@/lib/db";
 import { mediaFilePath } from "@/lib/storage";
 import { serveFile } from "@/lib/serve-file";
@@ -8,13 +8,15 @@ export async function GET(
   request: Request,
   ctx: RouteContext<"/api/faces/[id]/thumbnail">,
 ) {
-  const session = await auth();
-  if (!session?.user) {
+  const viewer = await getViewer();
+  if (!viewer) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
   const { id } = await ctx.params;
-  const face = await prisma.detectedFace.findUnique({ where: { id } });
+  const face = await prisma.detectedFace.findFirst({
+    where: { id, media: { is: mediaWhere(viewer) } },
+  });
   if (!face || !face.thumbnailPath) {
     return NextResponse.json({ error: "Not found" }, { status: 404 });
   }

@@ -1,12 +1,18 @@
 import Link from "next/link";
+import { albumWhere, mediaWhere, requireViewer } from "@/lib/access";
+import { albumCover, albumCoverInclude } from "@/lib/album-cover";
 import { prisma } from "@/lib/db";
 import { buttonClass } from "@/lib/ui";
 
 export default async function AlbumsListPage() {
+  const viewer = await requireViewer();
   const albums = await prisma.album.findMany({
+    where: albumWhere(viewer),
     orderBy: { createdAt: "desc" },
-    include: { coverMedia: true },
+    include: albumCoverInclude(mediaWhere(viewer)),
   });
+
+  const covers = new Map(albums.map((album) => [album.id, albumCover(album)]));
 
   return (
     <main className="mx-auto w-full max-w-5xl px-4 pb-12 pt-6 sm:px-8 sm:pt-10">
@@ -26,10 +32,10 @@ export default async function AlbumsListPage() {
               href={`/albums/${album.slug}`}
               className="group block min-w-0"
             >
-              {album.coverMedia && album.coverMedia.kind === "PHOTO" ? (
+              {covers.get(album.id) ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img
-                  src={`/api/media/${album.coverMedia.id}/thumbnail`}
+                  src={`/api/media/${covers.get(album.id)}/thumbnail`}
                   alt={album.title}
                   className="print aspect-square w-full object-cover"
                 />

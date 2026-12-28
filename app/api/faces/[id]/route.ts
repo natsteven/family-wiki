@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { auth } from "@/lib/auth";
+import { getViewer, mediaWhere } from "@/lib/access";
 import { prisma } from "@/lib/db";
 import { refreshClusterCentroid } from "@/lib/face-matching";
 
@@ -7,8 +7,8 @@ export async function PATCH(
   request: Request,
   ctx: RouteContext<"/api/faces/[id]">,
 ) {
-  const session = await auth();
-  if (!session?.user?.id) {
+  const viewer = await getViewer();
+  if (!viewer) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
@@ -17,7 +17,9 @@ export async function PATCH(
   const personId = typeof body.personId === "string" ? body.personId : null;
   const status = typeof body.status === "string" ? body.status : null;
 
-  const existing = await prisma.detectedFace.findUnique({ where: { id } });
+  const existing = await prisma.detectedFace.findFirst({
+    where: { id, media: { is: mediaWhere(viewer) } },
+  });
   if (!existing) {
     return NextResponse.json({ error: "Not found" }, { status: 404 });
   }
@@ -29,7 +31,7 @@ export async function PATCH(
         data: {
           personId,
           status: "CONFIRMED",
-          confirmedById: session.user!.id,
+          confirmedById: viewer.userId,
           confirmedAt: new Date(),
           clusterId: null,
         },
@@ -37,7 +39,7 @@ export async function PATCH(
       });
       await tx.mediaTag.upsert({
         where: { mediaId_personId: { mediaId: existing.mediaId, personId } },
-        create: { mediaId: existing.mediaId, personId, taggedById: session.user!.id! },
+        create: { mediaId: existing.mediaId, personId, taggedById: viewer.userId },
         update: {},
       });
       return updated;

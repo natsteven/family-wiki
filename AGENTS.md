@@ -25,8 +25,9 @@ code already shows:
   the PersonEdit change log + undo, the feedback button, admin pages
 - [docs/family-tree.md](./docs/family-tree.md) — whose tree `/people` shows,
   who's included (and why one side's cousins don't see the other side), layout
-- [docs/privacy-plan.md](./docs/privacy-plan.md) — PROPOSAL (not built):
-  who can see photos and pages (levels measured from an anchor person), view vs edit
+- [docs/privacy.md](./docs/privacy.md) — who can see pages, albums and media;
+  every query for them must go through `lib/access.ts`. Read before touching
+  any of those (background: [privacy-plan.md](./docs/privacy-plan.md))
 - [docs/interviews.md](./docs/interviews.md) — extracting Voice Memos
   transcripts, labelling speakers and writing summaries in a session
 

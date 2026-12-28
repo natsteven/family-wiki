@@ -29,6 +29,14 @@ enum RelationshipType {
   EX_SPOUSE_OF
 }
 
+// Who can see a page, album or piece of media. The family levels are measured
+// from the item's anchor person; see docs/privacy.md and lib/privacy.ts.
+enum Visibility {
+  EVERYONE
+  EXTENDED
+  IMMEDIATE
+}
+
 enum FaceStatus {
   PENDING
   CONFIRMED
@@ -88,6 +96,11 @@ model Page {
 
   tags   PageTag[]
   person Person?
+
+  visibility     Visibility      @default(EVERYONE)
+  anchorPersonId String?
+  anchorPerson   Person?         @relation("PageAnchor", fields: [anchorPersonId], references: [id], onDelete: SetNull)
+  accessChanges  AccessChange[]
 }
 
 model Person {
@@ -118,6 +131,34 @@ model Person {
   detectedFaces    DetectedFace[]
   faceClusters     FaceCluster[]
   edits            PersonEdit[]
+
+  anchoredPages  Page[]         @relation("PageAnchor")
+  anchoredMedia  Media[]        @relation("MediaAnchor")
+  anchoredAlbums Album[]        @relation("AlbumAnchor")
+  accessChanges  AccessChange[]
+}
+
+// One person added to or removed from an item's audience by hand, on top of
+// what its visibility level gives. Exactly one of mediaId/pageId/albumId is
+// set (enforced in lib/access.ts, the only place that writes these).
+model AccessChange {
+  id       String  @id @default(uuid())
+  // true: can see it although the level leaves them out. false: can't see it
+  // although the level includes them.
+  allowed  Boolean
+  personId String
+  person   Person  @relation(fields: [personId], references: [id], onDelete: Cascade)
+  mediaId  String?
+  media    Media?  @relation(fields: [mediaId], references: [id], onDelete: Cascade)
+  pageId   String?
+  page     Page?   @relation(fields: [pageId], references: [id], onDelete: Cascade)
+  albumId  String?
+  album    Album?  @relation(fields: [albumId], references: [id], onDelete: Cascade)
+
+  @@unique([mediaId, personId])
+  @@unique([pageId, personId])
+  @@unique([albumId, personId])
+  @@index([personId])
 }
 
 model Relationship {
@@ -149,6 +190,11 @@ model Media {
   albumItems    AlbumItem[]
   albumCoverOf  Album?         @relation("AlbumCover")
   detectedFaces DetectedFace[]
+
+  visibility     Visibility      @default(EVERYONE)
+  anchorPersonId String?
+  anchorPerson   Person?         @relation("MediaAnchor", fields: [anchorPersonId], references: [id], onDelete: SetNull)
+  accessChanges  AccessChange[]
 }
 
 model MediaTag {
@@ -190,6 +236,11 @@ model Album {
 
   items AlbumItem[]
   tags  AlbumTag[]
+
+  visibility     Visibility      @default(EVERYONE)
+  anchorPersonId String?
+  anchorPerson   Person?         @relation("AlbumAnchor", fields: [anchorPersonId], references: [id], onDelete: SetNull)
+  accessChanges  AccessChange[]
 }
 
 model AlbumItem {

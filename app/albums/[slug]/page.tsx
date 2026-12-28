@@ -1,9 +1,12 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { albumWhere, canManage, mediaWhere, requireViewer } from "@/lib/access";
 import { prisma } from "@/lib/db";
+import { SharingButton } from "@/app/sharing-button";
 import { PersonTagPicker } from "@/app/person-tag-picker";
 import { TagChip } from "@/app/tag-chip";
 import { MediaPicker } from "@/app/media-picker";
+import { textLinkClass } from "@/lib/ui";
 import { AlbumItemGrid } from "../album-item-grid";
 
 export default async function AlbumPage(
@@ -11,12 +14,17 @@ export default async function AlbumPage(
 ) {
   const { slug } = await props.params;
 
-  const album = await prisma.album.findUnique({
-    where: { slug },
+  const viewer = await requireViewer();
+  const album = await prisma.album.findFirst({
+    where: { AND: [{ slug }, albumWhere(viewer)] },
     include: {
       creator: { select: { name: true } },
       tags: { include: { person: true } },
-      items: { orderBy: { position: "asc" }, include: { media: true } },
+      items: {
+        where: { media: { is: mediaWhere(viewer) } },
+        orderBy: { position: "asc" },
+        include: { media: true },
+      },
     },
   });
 
@@ -29,6 +37,7 @@ export default async function AlbumPage(
     filename: item.media.filename,
     title: item.media.title,
     kind: item.media.kind,
+    canManage: canManage(viewer, item.media.uploaderId),
   }));
 
   return (
@@ -46,6 +55,9 @@ export default async function AlbumPage(
         By {album.creator.name} — {album.items.length}{" "}
         {album.items.length === 1 ? "item" : "items"}
       </p>
+      {canManage(viewer, album.creatorId) && (
+        <SharingButton kind="album" id={album.id} className={`${textLinkClass} mt-2`} />
+      )}
       {album.description && (
         <p className="mt-3 text-[15px] leading-7">{album.description}</p>
       )}

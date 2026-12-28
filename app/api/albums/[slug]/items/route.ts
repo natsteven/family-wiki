@@ -1,18 +1,18 @@
 import { NextResponse } from "next/server";
-import { auth } from "@/lib/auth";
+import { getViewer, findVisibleAlbum, findVisibleMedia } from "@/lib/access";
 import { prisma } from "@/lib/db";
 
 export async function POST(
   request: Request,
   ctx: RouteContext<"/api/albums/[slug]/items">,
 ) {
-  const session = await auth();
-  if (!session?.user?.id) {
+  const viewer = await getViewer();
+  if (!viewer) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
   const { slug } = await ctx.params;
-  const album = await prisma.album.findUnique({ where: { slug } });
+  const album = await findVisibleAlbum(viewer, slug);
   if (!album) {
     return NextResponse.json({ error: "Not found" }, { status: 404 });
   }
@@ -21,6 +21,9 @@ export async function POST(
   const mediaId = typeof body.mediaId === "string" ? body.mediaId : null;
   if (!mediaId) {
     return NextResponse.json({ error: "mediaId is required" }, { status: 400 });
+  }
+  if (!(await findVisibleMedia(viewer, mediaId))) {
+    return NextResponse.json({ error: "Not found" }, { status: 404 });
   }
 
   const lastItem = await prisma.albumItem.findFirst({
@@ -35,7 +38,7 @@ export async function POST(
       albumId: album.id,
       mediaId,
       position,
-      addedById: session.user.id,
+      addedById: viewer.userId,
     },
     update: {},
     include: { media: true },
@@ -55,13 +58,13 @@ export async function DELETE(
   request: Request,
   ctx: RouteContext<"/api/albums/[slug]/items">,
 ) {
-  const session = await auth();
-  if (!session?.user?.id) {
+  const viewer = await getViewer();
+  if (!viewer) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
   const { slug } = await ctx.params;
-  const album = await prisma.album.findUnique({ where: { slug } });
+  const album = await findVisibleAlbum(viewer, slug);
   if (!album) {
     return NextResponse.json({ error: "Not found" }, { status: 404 });
   }
@@ -70,6 +73,9 @@ export async function DELETE(
   const mediaId = searchParams.get("mediaId");
   if (!mediaId) {
     return NextResponse.json({ error: "mediaId is required" }, { status: 400 });
+  }
+  if (!(await findVisibleMedia(viewer, mediaId))) {
+    return NextResponse.json({ error: "Not found" }, { status: 404 });
   }
 
   await prisma.albumItem.deleteMany({ where: { albumId: album.id, mediaId } });

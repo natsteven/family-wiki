@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { auth } from "@/lib/auth";
+import { getViewer, mediaWhere } from "@/lib/access";
 import { prisma } from "@/lib/db";
 import { finishIfComplete, isQuestionStep } from "@/lib/onboarding";
 import { applyPersonChanges, type PersonChanges } from "@/lib/person-edits";
@@ -19,13 +19,13 @@ function short(value: unknown): string | null | undefined {
 // so this can't write to anyone else's record. Answers go live at once and
 // every change is logged in PersonEdit.
 export async function POST(request: Request) {
-  const session = await auth();
-  if (!session?.user?.id) {
+  const viewer = await getViewer();
+  if (!viewer) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
   const person = await prisma.person.findUnique({
-    where: { userId: session.user.id },
+    where: { userId: viewer.userId },
     select: { id: true },
   });
   if (!person) {
@@ -88,7 +88,12 @@ export async function POST(request: Request) {
       // sets it as the page photo. Only a PHOTO tagged with this person.
       if (typeof body.mediaId !== "string") return bad();
       const media = await prisma.media.findFirst({
-        where: { id: body.mediaId, kind: "PHOTO", tags: { some: { personId: person.id } } },
+        where: {
+          AND: [
+            { id: body.mediaId, kind: "PHOTO", tags: { some: { personId: person.id } } },
+            mediaWhere(viewer),
+          ],
+        },
         select: { id: true, personPhotoOf: { select: { id: true } } },
       });
       if (!media || (media.personPhotoOf && media.personPhotoOf.id !== person.id)) {
@@ -99,8 +104,8 @@ export async function POST(request: Request) {
     }
   }
 
-  const changed = await applyPersonChanges(person.id, changes, session.user.id, "welcome");
-  await finishIfComplete(session.user.id);
+  const changed = await applyPersonChanges(person.id, changes, viewer.userId, "welcome");
+  await finishIfComplete(viewer.userId);
 
   return NextResponse.json({ ok: true, changed });
 }

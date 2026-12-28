@@ -1,11 +1,15 @@
 import Link from "next/link";
+import { canManage, mediaWhere, requireViewer } from "@/lib/access";
 import { prisma } from "@/lib/db";
+import { SharingButton } from "@/app/sharing-button";
 import { buttonClass } from "@/lib/ui";
 import { PhotoLightboxProvider } from "@/app/photo-lightbox";
 import { GalleryPhoto } from "@/app/gallery/gallery-photo";
 
 export default async function GalleryPage() {
+  const viewer = await requireViewer();
   const media = await prisma.media.findMany({
+    where: mediaWhere(viewer),
     orderBy: { createdAt: "desc" },
     include: {
       uploader: { select: { name: true } },
@@ -19,6 +23,7 @@ export default async function GalleryPage() {
       id: item.id,
       filename: item.filename,
       title: item.title,
+      canManage: canManage(viewer, item.uploaderId),
       taggedPeople: item.tags.map((tag) => ({
         id: tag.personId,
         slug: tag.person.slug,
@@ -80,6 +85,9 @@ export default async function GalleryPage() {
             )}
             {item.title && (
               <div className="line-clamp-2 pt-2 text-xs text-muted" title={item.title ?? undefined}>{item.title}</div>
+            )}
+            {item.kind !== "PHOTO" && canManage(viewer, item.uploaderId) && (
+              <SharingButton kind="media" id={item.id} className="py-1.5 text-xs text-accent hover:underline" />
             )}
           </div>
         ))}

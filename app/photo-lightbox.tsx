@@ -11,12 +11,15 @@ import Download from "yet-another-react-lightbox/plugins/download";
 import "yet-another-react-lightbox/styles.css";
 import "yet-another-react-lightbox/plugins/captions.css";
 import { TagChip } from "@/app/tag-chip";
+import { SharingButton } from "@/app/sharing-button";
 import { PersonTagPicker } from "@/app/person-tag-picker";
 
 export interface LightboxPhoto {
   id: string;
   filename: string;
   title?: string | null;
+  /** The viewer may change who sees it. */
+  canManage?: boolean;
   taggedPeople?: { id: string; slug: string; name: string }[];
 }
 
@@ -127,6 +130,13 @@ function PhotoTags({ photo }: { photo: LightboxPhoto }) {
         tagEndpoint={`/api/media/${photo.id}/tags`}
         excludeIds={taggedPeople.map((p) => p.id)}
       />
+      {photo.canManage && (
+        <SharingButton
+          kind="media"
+          id={photo.id}
+          className="min-h-10 px-1 text-xs text-white underline underline-offset-4"
+        />
+      )}
     </div>
   );
 }

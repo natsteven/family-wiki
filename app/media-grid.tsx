@@ -1,5 +1,6 @@
 "use client";
 
+import { SharingButton } from "@/app/sharing-button";
 import { LightboxThumbnail, PhotoLightboxProvider } from "@/app/photo-lightbox";
 
 export interface MediaGridItem {
@@ -7,6 +8,8 @@ export interface MediaGridItem {
   filename: string;
   title?: string | null;
   kind: "PHOTO" | "VIDEO" | "PDF" | "AUDIO" | "DOCUMENT";
+  /** The viewer may change who sees it. */
+  canManage?: boolean;
   taggedPeople?: { id: string; slug: string; name: string }[];
 }
 
@@ -57,6 +60,9 @@ function MediaGridInner({ items }: { items: MediaGridItem[] }) {
           )}
           {item.title && (
             <div className="line-clamp-2 pt-2 text-xs text-muted" title={item.title ?? undefined}>{item.title}</div>
+          )}
+          {item.kind !== "PHOTO" && item.canManage && (
+            <SharingButton kind="media" id={item.id} className="py-1.5 text-xs text-accent hover:underline" />
           )}
         </div>
       ))}

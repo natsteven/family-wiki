@@ -1,7 +1,7 @@
-# Privacy plan (proposal)
+# Privacy plan
 
-Status: proposal, 2026-12-21. Nothing here is built yet. Today every
-signed-in member can see and edit everything (see [auth.md](./auth.md)).
+Status: the plan from 2026-12-21, kept for the reasoning and Nat's decisions.
+**What was built, and where it differs, is in [privacy.md](./privacy.md).**
 
 **Who decides what:**
 - **Nat decides who is on the wiki at all.** Nobody gets in without a

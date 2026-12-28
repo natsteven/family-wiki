@@ -1,31 +1,34 @@
 import { NextResponse } from "next/server";
-import { auth } from "@/lib/auth";
+import { getViewer, albumWhere, defaultSharing, mediaWhere, parseSharing, sharingCreate } from "@/lib/access";
 import { prisma } from "@/lib/db";
 import { uniqueSlug } from "@/lib/slug";
 
 export async function GET() {
-  const session = await auth();
-  if (!session?.user?.id) {
+  const viewer = await getViewer();
+  if (!viewer) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
   const albums = await prisma.album.findMany({
+    where: albumWhere(viewer),
     orderBy: { createdAt: "desc" },
+    // One photo to show for it: the first the viewer may see.
     include: {
-      coverMedia: true,
       items: {
+        where: { media: { is: mediaWhere(viewer) } },
         orderBy: { position: "asc" },
         take: 1,
         include: { media: true },
       },
     },
   });
+
   return NextResponse.json(albums);
 }
 
 export async function POST(request: Request) {
-  const session = await auth();
-  if (!session?.user?.id) {
+  const viewer = await getViewer();
+  if (!viewer) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
@@ -40,6 +43,14 @@ export async function POST(request: Request) {
       ? body.description.trim()
       : null;
 
+  const sharing =
+    body.sharing === undefined
+      ? defaultSharing(viewer.personId)
+      : await parseSharing(body.sharing);
+  if (!sharing) {
+    return NextResponse.json({ error: "Invalid sharing settings" }, { status: 400 });
+  }
+
   const slug = await uniqueSlug(
     title,
     async (candidate) =>
@@ -52,7 +63,8 @@ export async function POST(request: Request) {
       title,
       slug,
       description,
-      creatorId: session.user.id,
+      creatorId: viewer.userId,
+      ...sharingCreate(sharing),
     },
   });
 

@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { SharingPicker, type SharingValue } from "@/app/sharing-picker";
 import { inputClass, labelClass, buttonClass, errorTextClass } from "@/lib/ui";
 
 interface AlbumFormProps {
@@ -20,6 +21,8 @@ export function AlbumForm({
   const router = useRouter();
   const [title, setTitle] = useState(initialTitle);
   const [description, setDescription] = useState(initialDescription);
+  // Null until changed: the server then uses the same default the picker shows.
+  const [sharing, setSharing] = useState<SharingValue | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
@@ -34,7 +37,7 @@ export function AlbumForm({
     const res = await fetch(url, {
       method,
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ title, description }),
+      body: JSON.stringify({ title, description, ...(sharing ? { sharing } : {}) }),
     });
 
     setSubmitting(false);
@@ -76,6 +79,7 @@ export function AlbumForm({
           className={`${inputClass} mt-1`}
         />
       </div>
+      {mode === "create" && <SharingPicker value={sharing} onChange={setSharing} />}
       {error && <p className={errorTextClass}>{error}</p>}
       <button type="submit" disabled={submitting} className={`${buttonClass} self-start`}>
         {submitting ? "Saving..." : "Save"}
