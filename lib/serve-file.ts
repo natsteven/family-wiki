@@ -1,6 +1,5 @@
 import { createReadStream } from "node:fs";
 import { stat } from "node:fs/promises";
-import { Readable } from "node:stream";
 
 /**
  * Stream a file from disk as a Response, honouring a single HTTP Range
@@ -40,10 +39,7 @@ export async function serveFile(
   }
 
   const { start, end } = range ?? { start: 0, end: size - 1 };
-  const body =
-    size === 0
-      ? null
-      : (Readable.toWeb(createReadStream(filePath, { start, end })) as ReadableStream<Uint8Array>);
+  const body = size === 0 ? null : fileStream(filePath, start, end);
 
   return new Response(body, {
     status: range ? 206 : 200,
@@ -94,4 +90,34 @@ function etagMatches(header: string | null, etag: string): boolean {
     .split(",")
     .map((t) => t.trim().replace(/^W\//, ""))
     .includes(etag);
+}
+
+/**
+ * A web stream over part of a file, read only as fast as the client takes
+ * it. Not Readable.toWeb(): when a browser aborts a request (it does this
+ * all the time with media, and with images scrolled past), that adapter
+ * keeps pushing chunks into the closed stream and throws
+ * ERR_INVALID_STATE as an uncaught exception.
+ */
+function fileStream(filePath: string, start: number, end: number): ReadableStream<Uint8Array> {
+  const file = createReadStream(filePath, { start, end });
+  const chunks = file[Symbol.asyncIterator]();
+  return new ReadableStream<Uint8Array>({
+    async pull(controller) {
+      try {
+        const { value, done } = await chunks.next();
+        if (done) controller.close();
+        else controller.enqueue(new Uint8Array(value as Buffer));
+      } catch (err) {
+        file.destroy();
+        // Throws only if the stream was cancelled meanwhile; nothing to tell.
+        try {
+          controller.error(err);
+        } catch {}
+      }
+    },
+    cancel() {
+      file.destroy();
+    },
+  });
 }
