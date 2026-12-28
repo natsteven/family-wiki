@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { auth } from "@/lib/auth";
 import { pageWhere, requireViewer } from "@/lib/access";
 import { prisma } from "@/lib/db";
+import { describeLinkChange, linkPeople } from "@/lib/family-links";
 import { PersonForm } from "../../person-form";
 
 export default async function EditPersonPage(
@@ -30,6 +31,12 @@ export default async function EditPersonPage(
     where: { id: { not: person.id } },
     orderBy: { name: "asc" },
     select: { id: true, name: true },
+  });
+
+  const pending = await prisma.familyLinkChange.findMany({
+    where: { status: "PENDING", OR: [{ personAId: person.id }, { personBId: person.id }] },
+    orderBy: { createdAt: "asc" },
+    include: linkPeople,
   });
 
   const relationLabels: Record<string, string> = {
@@ -93,6 +100,8 @@ export default async function EditPersonPage(
           initialBodyMarkdown={person.page.bodyMarkdown}
           otherPeople={otherPeople}
           existingRelations={existingRelations}
+          pendingLinks={pending.map((c) => ({ id: c.id, text: describeLinkChange(c) }))}
+          canEditLinks={viewer.isAdmin}
           canDelete={session?.user?.role === "ADMIN"}
           walkthrough={touring}
         />

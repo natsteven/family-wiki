@@ -46,6 +46,14 @@ person's tagged photos. Hidden items answer 404, the same as missing ones.
 - Naming a face group only touches faces in photos the viewer can see.
 - Changing the audience of a page doesn't touch `updatedAt`.
 
+## Family links need an admin
+
+Links decide who counts as family, so a member adding or removing one sends
+a request (`FamilyLinkChange`, `PENDING`) that an admin approves or declines
+on `/admin/family-links`; the home page tells admins when some are waiting.
+Admins' own changes apply at once and are recorded there too. All of it goes
+through `lib/family-links.ts`; nothing else may write `Relationship`.
+
 ## UI and API
 
 `app/sharing-picker.tsx` shows the level and the resulting names;
@@ -58,7 +66,5 @@ Items from before this existed were set to `EVERYONE`.
 
 ## Known gaps
 
-- Any member can still edit family relationships, which changes who counts
-  as family, and those edits aren't in the change log.
 - Not built from the plan: "Preview as" a member, logging audience changes,
   and hints when someone tagged can't see the item.

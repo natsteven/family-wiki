@@ -82,6 +82,8 @@ model User {
   albumItemsAdded AlbumItem[]
   albumTagsGiven  AlbumTag[]
   facesConfirmed  DetectedFace[]
+  familyLinksRequested FamilyLinkChange[] @relation("FamilyLinkRequester")
+  familyLinksDecided   FamilyLinkChange[] @relation("FamilyLinkDecider")
 }
 
 model Page {
@@ -136,6 +138,8 @@ model Person {
   anchoredMedia  Media[]        @relation("MediaAnchor")
   anchoredAlbums Album[]        @relation("AlbumAnchor")
   accessChanges  AccessChange[]
+  familyLinkChangesAsA FamilyLinkChange[] @relation("FamilyLinkA")
+  familyLinkChangesAsB FamilyLinkChange[] @relation("FamilyLinkB")
 }
 
 // One person added to or removed from an item's audience by hand, on top of
@@ -170,6 +174,38 @@ model Relationship {
   personB   Person           @relation("PersonB", fields: [personBId], references: [id], onDelete: Cascade)
 
   @@unique([personAId, personBId, type])
+}
+
+enum FamilyLinkAction {
+  ADD
+  REMOVE
+}
+
+enum FamilyLinkStatus {
+  PENDING
+  APPROVED
+  DECLINED
+}
+
+// Every change to a Relationship: members' wait here for an admin, admins'
+// own are recorded as already approved. Written only by lib/family-links.ts.
+model FamilyLinkChange {
+  id            String           @id @default(uuid())
+  action        FamilyLinkAction
+  type          RelationshipType
+  personAId     String
+  personA       Person           @relation("FamilyLinkA", fields: [personAId], references: [id], onDelete: Cascade)
+  personBId     String
+  personB       Person           @relation("FamilyLinkB", fields: [personBId], references: [id], onDelete: Cascade)
+  status        FamilyLinkStatus @default(PENDING)
+  requestedById String?
+  requestedBy   User?            @relation("FamilyLinkRequester", fields: [requestedById], references: [id], onDelete: SetNull)
+  decidedById   String?
+  decidedBy     User?            @relation("FamilyLinkDecider", fields: [decidedById], references: [id], onDelete: SetNull)
+  decidedAt     DateTime?
+  createdAt     DateTime         @default(now())
+
+  @@index([status, createdAt])
 }
 
 model Media {

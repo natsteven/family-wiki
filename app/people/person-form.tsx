@@ -37,6 +37,10 @@ interface PersonFormProps {
   initialBodyMarkdown?: string;
   otherPeople?: PersonSummary[];
   existingRelations?: ExistingRelation[];
+  /** Changes to this person's links that an admin hasn't looked at yet. */
+  pendingLinks?: { id: string; text: string }[];
+  /** Admins change family links directly; other people's changes are requests. */
+  canEditLinks?: boolean;
   /** Only admins can delete people; the API enforces this too. */
   canDelete?: boolean;
   /** In the edit walkthrough: highlight Save, then show the closing note. */
@@ -57,6 +61,8 @@ export function PersonForm({
   walkthrough = false,
   otherPeople = [],
   existingRelations = [],
+  pendingLinks = [],
+  canEditLinks = false,
   canDelete = false,
 }: PersonFormProps) {
   const router = useRouter();
@@ -72,6 +78,9 @@ export function PersonForm({
   const [submitting, setSubmitting] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [removingRelationId, setRemovingRelationId] = useState<string | null>(null);
+
+  const [linkMessage, setLinkMessage] = useState<string | null>(null);
+  const [linkError, setLinkError] = useState<string | null>(null);
 
   const [relatedPersonId, setRelatedPersonId] = useState(otherPeople[0]?.id ?? "");
   const [relationType, setRelationType] = useState<RelationType>("PARENT_OF");
@@ -115,6 +124,15 @@ export function PersonForm({
     router.refresh();
   }
 
+  async function showLinkResult(res: Response) {
+    const data = await res.json().catch(() => ({}));
+    setLinkError(res.ok ? null : (data.error ?? "Something went wrong."));
+    setLinkMessage(
+      res.ok && data.pending ? "Thanks. An admin will check this before it changes." : null,
+    );
+    if (res.ok) router.refresh();
+  }
+
   async function handleAddRelation(e: React.FormEvent) {
     e.preventDefault();
     if (!personId || !relatedPersonId) return;
@@ -131,10 +149,7 @@ export function PersonForm({
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ personAId, personBId, type: relationType }),
     });
-
-    if (res.ok) {
-      router.refresh();
-    }
+    await showLinkResult(res);
   }
 
   async function handleRemoveRelation(relationId: string) {
@@ -143,9 +158,7 @@ export function PersonForm({
       method: "DELETE",
     });
     setRemovingRelationId(null);
-    if (res.ok) {
-      router.refresh();
-    }
+    await showLinkResult(res);
   }
 
   async function handleDeletePerson() {
@@ -295,7 +308,11 @@ export function PersonForm({
                   disabled={removingRelationId === rel.id}
                   className="text-xs text-muted hover:text-red-500 disabled:opacity-50"
                 >
-                  {removingRelationId === rel.id ? "Removing…" : "Remove"}
+                  {removingRelationId === rel.id
+                    ? "Sending…"
+                    : canEditLinks
+                      ? "Remove"
+                      : "Ask to remove"}
                 </button>
               </li>
             ))}
@@ -310,6 +327,12 @@ export function PersonForm({
         >
           <div className="w-full">
             <h3 className="text-sm font-semibold">Add relation</h3>
+            {!canEditLinks && (
+              <p className="mt-1 text-sm text-muted">
+                Family links decide who counts as family, so an admin checks
+                changes to them first.
+              </p>
+            )}
           </div>
           <select
             value={relationType}
@@ -342,9 +365,26 @@ export function PersonForm({
             ))}
           </select>
           <button type="submit" className={secondaryButtonClass}>
-            Add
+            {canEditLinks ? "Add" : "Ask to add"}
           </button>
         </form>
+      )}
+
+      {mode === "edit" && (linkMessage || linkError || pendingLinks.length > 0) && (
+        <div className="text-sm" aria-live="polite">
+          {linkMessage && <p className="font-medium text-accent">{linkMessage}</p>}
+          {linkError && <p className={errorTextClass}>{linkError}</p>}
+          {pendingLinks.length > 0 && (
+            <>
+              <p className="mt-2 text-muted">Waiting for an admin:</p>
+              <ul className="mt-1 list-disc pl-5">
+                {pendingLinks.map((l) => (
+                  <li key={l.id}>{l.text}</li>
+                ))}
+              </ul>
+            </>
+          )}
+        </div>
       )}
 
       {mode === "edit" && canDelete && (

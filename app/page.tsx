@@ -31,6 +31,9 @@ export default async function Home() {
     session?.user?.role === "ADMIN"
       ? await prisma.user.count({ where: { passwordResetRequestedAt: { not: null } } })
       : 0;
+  const linkRequestCount = viewer.isAdmin
+    ? await prisma.familyLinkChange.count({ where: { status: "PENDING" } })
+    : 0;
   const myPageSlug = session?.user?.personSlug;
 
   return (
@@ -42,6 +45,16 @@ export default async function Home() {
             : `${resetRequestCount} people have asked for a password reset.`}{" "}
           <Link href="/admin/accounts" className={textLinkClass}>
             Send them a link
+          </Link>
+        </p>
+      )}
+      {linkRequestCount > 0 && (
+        <p className="mb-8 rounded-lg border border-accent bg-accent-soft px-4 py-3 text-sm">
+          {linkRequestCount === 1
+            ? "Someone has asked to change a family link."
+            : `There are ${linkRequestCount} requests to change family links.`}{" "}
+          <Link href="/admin/family-links" className={textLinkClass}>
+            Check them
           </Link>
         </p>
       )}

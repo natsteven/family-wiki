@@ -3,6 +3,7 @@ import Link from "next/link";
 const TABS = [
   { href: "/admin/accounts", label: "Accounts" },
   { href: "/admin/feedback", label: "Questions & reports" },
+  { href: "/admin/family-links", label: "Family links" },
   { href: "/admin/changes", label: "Page changes" },
 ];
 
